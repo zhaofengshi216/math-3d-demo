@@ -1,0 +1,2843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>齿轮传动 3D 交互演示 · 分式方程的应用</title>
+<style>
+  :root {
+    --primary: #1F4E79;
+    --primary-light: #2E6DA4;
+    --primary-soft: #EBF3FA;
+    --accent: #B4441A;
+    --accent-bright: #D64920;
+    --accent-soft: #FDF0EB;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #D9E2EC;
+    --text: #102A43;
+    --text-muted: #486581;
+    --gear-a: #1F4E79;
+    --gear-b: #2F759E;
+    --gear-c: #C8780A;
+    --gear-d: #217A5B;
+    --shadow-sm: 0 2px 8px rgba(16, 42, 67, 0.06);
+    --shadow-md: 0 6px 20px rgba(16, 42, 67, 0.10);
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== Top Header ===== */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 16px;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(31, 78, 121, 0.25);
+  }
+
+  .brand-text h1 {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: 0.4px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .brand-text p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: flex;
+    align-items: center;
+    background: #EDF2F7;
+    padding: 4px;
+    border-radius: 10px;
+    gap: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+  }
+
+  .mode-btn:hover {
+    color: var(--primary);
+    background: rgba(255, 255, 255, 0.7);
+  }
+
+  .mode-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(31, 78, 121, 0.28);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .toggle-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .toggle-pill:hover {
+    background: #DCEBF8;
+  }
+
+  .toggle-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* ===== Main Workspace ===== */
+  .main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    gap: 10px;
+    padding: 9px 12px 8px;
+    overflow: hidden;
+  }
+
+  /* 3D Stage */
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    background: radial-gradient(circle at 48% 44%, #FFFFFF 0%, #F4F7FB 62%, #E8EFF6 100%);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    cursor: grab;
+  }
+
+  .stage-wrap:active {
+    cursor: grabbing;
+  }
+
+  .stage-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #overlayCanvas {
+    pointer-events: none;
+  }
+
+  /* Floating View Toolbar */
+  .view-toolbar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(6px);
+    padding: 5px;
+    border-radius: 10px;
+    border: 1px solid rgba(217, 226, 236, 0.95);
+    box-shadow: var(--shadow-sm);
+    z-index: 5;
+  }
+
+  .view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .view-btn:hover {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .view-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .view-divider {
+    width: 1px;
+    height: 18px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+
+  .zoom-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--primary);
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+  }
+
+  .zoom-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 10px;
+    left: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(217, 226, 236, 0.95);
+    padding: 5px 11px;
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--accent-bright);
+    margin-right: 4px;
+    vertical-align: -1px;
+  }
+
+  /* Core Math Card Overlay (Floating inside stage top-right or right panel) */
+  .math-card {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 318px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: var(--shadow-md);
+    padding: 12px 14px;
+    z-index: 8;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  .math-card.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+  }
+
+  .math-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .math-card-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .math-card-close {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+
+  .math-card-close:hover {
+    color: var(--accent);
+  }
+
+  .law-item {
+    background: var(--bg);
+    border-left: 4px solid var(--primary);
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+  }
+
+  .law-item.accent {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .law-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .law-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 3px;
+  }
+
+  .law-item.accent .law-label {
+    color: var(--accent);
+  }
+
+  .law-formula {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.45;
+  }
+
+  .law-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  /* ===== Right Sidebar: Real-Time Data + Gear Settings ===== */
+  .sidebar {
+    flex: 0 0 364px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 8px 11px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel-data {
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .panel-title::before {
+    content: "";
+    width: 4px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .ratio-badge {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid rgba(180, 68, 26, 0.25);
+    padding: 2px 8px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  /* Live Data Cards */
+  .gear-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gear-card {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 5px 8px;
+    background: #FCFDFE;
+    border-left-width: 5px;
+  }
+
+  .gear-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .gear-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .gear-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .gear-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .gear-teeth-chip {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: #EDF2F7;
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  .dir-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+
+  .dir-cw {
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .dir-ccw {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .gear-metrics {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 0.85fr;
+    gap: 5px;
+  }
+
+  .metric-box {
+    background: #F4F7FA;
+    border-radius: 6px;
+    padding: 3px 6px;
+  }
+
+  .metric-box.highlight-teeth {
+    background: #EBF4FC;
+    border: 1px solid rgba(31, 78, 121, 0.22);
+  }
+
+  .metric-box.highlight-turns {
+    background: #FEF3EE;
+    border: 1px solid rgba(180, 68, 26, 0.22);
+  }
+
+  .metric-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 600;
+    line-height: 1.1;
+  }
+
+  .metric-val {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    margin-top: 1px;
+  }
+
+  .metric-val small {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-left: 2px;
+  }
+
+  .metric-box.highlight-teeth .metric-val {
+    color: var(--primary);
+  }
+
+  .metric-box.highlight-turns .metric-val {
+    color: var(--accent);
+  }
+
+  /* Equality Link Pills between Gear Cards */
+  .eq-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2.5px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .eq-link.mesh {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px dashed rgba(31, 78, 121, 0.45);
+  }
+
+  .eq-link.coax {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px dashed rgba(180, 68, 26, 0.5);
+  }
+
+  .eq-link-val {
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 1px 7px;
+    border-radius: 99px;
+  }
+
+  /* Teeth Config Panel */
+  .panel-config {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+  }
+
+  .reset-teeth-btn {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+
+  .reset-teeth-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .teeth-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 10px;
+  }
+
+  .tooth-ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .tooth-ctrl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .tooth-ctrl-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .tooth-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .tooth-stepper {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .step-mini {
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--primary);
+    font-weight: 800;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-mini:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+
+  .tooth-num {
+    min-width: 32px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+    background: #D9E2EC;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(16, 42, 67, 0.3);
+    cursor: pointer;
+  }
+
+  /* ===== Bottom Control Bar ===== */
+  .controls {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 16px;
+    background: var(--surface);
+    border-top: 2px solid var(--border);
+    z-index: 20;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    min-width: 106px;
+    box-shadow: 0 2px 8px rgba(31, 78, 121, 0.24);
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
+    color: #fff;
+  }
+
+  .btn-accent {
+    background: var(--accent-soft);
+    border-color: rgba(180, 68, 26, 0.45);
+    color: var(--accent);
+  }
+
+  .btn-accent:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .speed-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 6px 12px;
+  }
+
+  .speed-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .speed-slider {
+    width: 145px !important;
+  }
+
+  .speed-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary);
+    min-width: 96px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* ===== Compact Layout for 960x540 PPT Preview / Small Screens ===== */
+  @media (max-width: 1060px), (max-height: 620px) {
+    .topbar {
+      padding: 6px 12px;
+      gap: 8px;
+    }
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+    }
+    .brand-text h1 {
+      font-size: 15px;
+    }
+    .brand-text p {
+      display: none;
+    }
+    .mode-btn {
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    .toggle-pill {
+      font-size: 11.5px;
+      padding: 5px 9px;
+    }
+    .main {
+      padding: 8px 10px 6px;
+      gap: 8px;
+    }
+    .sidebar {
+      flex: 0 0 306px;
+      gap: 6px;
+    }
+    .panel {
+      padding: 7px 9px;
+    }
+    .panel-header {
+      margin-bottom: 5px;
+    }
+    .panel-title {
+      font-size: 13px;
+    }
+    .ratio-badge {
+      font-size: 11px;
+      padding: 1px 6px;
+    }
+    .gear-cards {
+      gap: 4px;
+    }
+    .gear-card {
+      padding: 4px 8px;
+    }
+    .gear-card-top {
+      margin-bottom: 3px;
+    }
+    .gear-tag {
+      width: 18px;
+      height: 18px;
+      font-size: 11px;
+    }
+    .gear-title {
+      font-size: 12px;
+    }
+    .gear-teeth-chip, .dir-badge {
+      font-size: 10.5px;
+      padding: 1px 5px;
+    }
+    .metric-box {
+      padding: 2px 5px;
+    }
+    .metric-label {
+      font-size: 9.5px;
+    }
+    .metric-val {
+      font-size: 14px;
+    }
+    .eq-link {
+      padding: 2px 7px;
+      font-size: 10.5px;
+    }
+    .panel-config {
+      padding: 6px 9px;
+    }
+    .teeth-grid {
+      gap: 4px 8px;
+    }
+    .tooth-ctrl-top {
+      font-size: 11px;
+    }
+    .step-mini {
+      width: 18px;
+      height: 18px;
+      font-size: 12px;
+    }
+    .controls {
+      padding: 6px 12px;
+      gap: 8px;
+    }
+    .btn {
+      font-size: 12px;
+      padding: 5px 10px;
+    }
+    .btn-primary {
+      min-width: 84px;
+    }
+    .speed-box {
+      padding: 4px 9px;
+      gap: 6px;
+    }
+    .speed-label, .speed-val {
+      font-size: 11.5px;
+    }
+    .speed-slider {
+      width: 96px !important;
+    }
+    .view-toolbar {
+      top: 8px;
+      left: 8px;
+      padding: 4px;
+    }
+    .view-btn {
+      font-size: 11.5px;
+      padding: 4px 8px;
+    }
+    .zoom-btn {
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+    }
+    .stage-hint {
+      bottom: 6px;
+      left: 8px;
+      font-size: 10.5px;
+      padding: 3px 8px;
+    }
+    .math-card {
+      width: 264px;
+      padding: 9px 11px;
+      top: 8px;
+      right: 8px;
+    }
+    .law-formula {
+      font-size: 12px;
+    }
+    .law-sub {
+      font-size: 11px;
+    }
+  }
+
+  /* Preview-clean mode (optional query ?preview=1 hides tooth sliders to maximize big counters for 960x540 GIF) */
+  body.preview-mode .panel-config {
+    display: none;
+  }
+  body.preview-mode .sidebar {
+    flex: 0 0 320px;
+  }
+  body.preview-mode .gear-card {
+    padding: 6px 9px;
+  }
+  body.preview-mode .metric-val {
+    font-size: 16px;
+  }
+  body.preview-mode .eq-link {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3.4"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>齿轮传动 3D 交互演示</h1>
+        <p>沪教版初中数学 ·《从解决问题到问题提出——以分式方程的应用为例》</p>
+      </div>
+    </div>
+
+    <div class="mode-tabs" role="tablist" aria-label="教学模式切换">
+      <button id="btnMode1" class="mode-btn" type="button" data-mode="single">模式一：单级两齿轮啮合</button>
+      <button id="btnMode2" class="mode-btn active" type="button" data-mode="compound">模式二：四齿轮同轴复合轮系（A—B/C—D）</button>
+    </div>
+
+    <div class="header-actions">
+      <button id="btnToggleMath" class="toggle-pill" type="button">
+        <span>核心等量关系</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- 3D Viewport -->
+    <section class="stage-wrap" id="stageWrap" aria-label="3D齿轮交互视图">
+      <canvas id="glCanvas" class="stage-canvas"></canvas>
+      <canvas id="overlayCanvas" class="stage-canvas"></canvas>
+
+      <div class="view-toolbar">
+        <button class="view-btn active" id="view3D" type="button">3D 立体视角</button>
+        <button class="view-btn" id="viewFront" type="button">正视图</button>
+        <button class="view-btn" id="viewSide" type="button">轴向斜视</button>
+        <div class="view-divider"></div>
+        <button class="zoom-btn" id="btnZoomOut" type="button" title="缩小">−</button>
+        <button class="zoom-btn" id="btnZoomIn" type="button" title="放大">+</button>
+      </div>
+
+      <!-- Core Mathematical Equality Card (Toggleable) -->
+      <aside class="math-card hidden" id="mathCard" aria-label="核心等量关系">
+        <div class="math-card-head">
+          <div class="math-card-title">核心等量关系（分式方程建构依据）</div>
+          <button class="math-card-close" id="btnCloseMath" type="button" title="隐藏">×</button>
+        </div>
+        <div id="mathCardBody"></div>
+      </aside>
+
+      <div class="stage-hint">
+        <span><i class="legend-dot"></i>红色齿为起始标定齿（▼ 为起始位置标线）</span>
+        <span>· 鼠标左键拖拽旋转 3D 视角 · 滚轮缩放</span>
+      </div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar">
+      <!-- Real-Time Counter Panel -->
+      <section class="panel panel-data" aria-label="实时传动数据">
+        <div class="panel-header">
+          <div class="panel-title">实时传动数据</div>
+          <div class="ratio-badge" id="ratioBadge">传动比 5 : 1</div>
+        </div>
+        <div class="gear-cards" id="gearCards"></div>
+      </section>
+
+      <!-- Teeth Count Adjustment Panel -->
+      <section class="panel panel-config" aria-label="齿数参数调节">
+        <div class="panel-header">
+          <div class="panel-title">齿数调节（等齿距自动啮合）</div>
+          <button class="reset-teeth-btn" id="btnResetTeeth" type="button">默认齿数</button>
+        </div>
+        <div class="teeth-grid" id="teethGrid"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Bottom Classroom Control Bar -->
+  <footer class="controls">
+    <div class="ctrl-group">
+      <button id="btnPlay" class="btn btn-primary" type="button">⏸ 暂停演示</button>
+      <button id="btnStepTooth" class="btn" type="button" title="主动轮精确推进1个齿">+1 齿</button>
+      <button id="btnStepTurn" class="btn" type="button" title="主动轮精确旋转1整圈">+1 圈</button>
+      <button id="btnReset" class="btn btn-accent" type="button">↺ 计数清零</button>
+    </div>
+
+    <div class="speed-box">
+      <span class="speed-label">主动轮转速</span>
+      <input id="speedSlider" class="speed-slider" type="range" min="2" max="36" step="1" value="15" />
+      <span id="speedValue" class="speed-val">15 圈/分</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. Constants, Palette & State
+  // =========================================================================
+  const MODULE = 1.0;                 // Constant gear module (ensures identical pitch for all gears)
+  const PRESSURE_ANGLE = 20 * Math.PI / 180;
+  const GEAR_THICKNESS = 4.4;         // Extrusion thickness of gear teeth rim
+  const WEB_THICKNESS = 2.5;          // Recessed inner web thickness
+  const HUB_THICKNESS = 5.4;          // Central hub boss thickness
+  const LAYER_Z_OFFSET = 5.4;         // Front/back axial half-spacing for compound Mode 2 (gap = 10.8 - 4.4 = 6.4!)
+
+  const COLORS = {
+    A: { hex: '#1F4E79', rgb: [0.122, 0.306, 0.475], web: [0.175, 0.380, 0.560], name: '主动轮 A', short: 'A' },
+    B: { hex: '#2F759E', rgb: [0.184, 0.459, 0.620], web: [0.245, 0.535, 0.695], name: '大齿轮 B', short: 'B' },
+    C: { hex: '#C8780A', rgb: [0.820, 0.505, 0.080], web: [0.895, 0.610, 0.170], name: '小齿轮 C', short: 'C' },
+    D: { hex: '#217A5B', rgb: [0.145, 0.495, 0.370], web: [0.215, 0.575, 0.450], name: '输出轮 D', short: 'D' },
+    red: { hex: '#C93B1A', rgb: [0.835, 0.245, 0.115], dark: [0.640, 0.170, 0.080] },
+    steel: [0.71, 0.76, 0.82],
+    steelDark: [0.32, 0.39, 0.47],
+    keyStripe: [0.82, 0.23, 0.11],
+    hubSteel: [0.58, 0.65, 0.73]
+  };
+
+  const MODE_DEFAULTS = {
+    single: { A: 24, B: 36 },
+    compound: { A: 30, B: 60, C: 18, D: 45 }
+  };
+
+  const TEETH_BOUNDS = {
+    single: {
+      A: { min: 12, max: 60, label: '小齿轮 A' },
+      B: { min: 12, max: 72, label: '大齿轮 B' }
+    },
+    compound: {
+      A: { min: 12, max: 60, label: '主动轮 A' },
+      B: { min: 18, max: 72, label: '大齿轮 B' },
+      C: { min: 12, max: 48, label: '小齿轮 C' },
+      D: { min: 15, max: 72, label: '输出轮 D' }
+    }
+  };
+
+  const VIEW_PRESETS = {
+    single: {
+      '3d':    { yaw: -0.34, pitch: 0.26, zoom: 1.02 },
+      'front': { yaw:  0.00, pitch: 0.00, zoom: 1.00 },
+      'side':  { yaw: -0.82, pitch: 0.36, zoom: 1.04 }
+    },
+    compound: {
+      '3d':    { yaw: -0.52, pitch: 0.28, zoom: 1.07 },
+      'front': { yaw:  0.00, pitch: 0.00, zoom: 1.04 },
+      'side':  { yaw: -0.92, pitch: 0.34, zoom: 1.12 }
+    }
+  };
+
+  const state = {
+    mode: 'compound',
+    teeth: {
+      single:   { ...MODE_DEFAULTS.single },
+      compound: { ...MODE_DEFAULTS.compound }
+    },
+    playing: true,
+    driverRpm: 15,            // Driver A speed in RPM (圈/分)
+    teethTurnedA: 0,          // Exact cumulative teeth passed by Driver A
+    activePreset: '3d',
+    cam: { yaw: -0.52, pitch: 0.28, zoom: 1.07 },
+    camTarget: { yaw: -0.52, pitch: 0.28, zoom: 1.07 },
+    stepAnim: null,           // { startVal, targetVal, startTime, duration }
+    showMath: false,
+    useWebGL: true
+  };
+
+  // Parse optional URL query parameters (?mode=single|compound&preview=1&math=1)
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('mode') === 'single' || params.get('mode') === '1') {
+    state.mode = 'single';
+    state.cam = { ...VIEW_PRESETS.single['3d'] };
+    state.camTarget = { ...VIEW_PRESETS.single['3d'] };
+  }
+  if (params.get('preview') === '1') {
+    document.body.classList.add('preview-mode');
+  }
+  if (params.get('math') === '1') {
+    state.showMath = true;
+  }
+
+  // =========================================================================
+  // 2. Exact Mechanical Kinematics & Layout Computation
+  // =========================================================================
+  function gcd(a, b) {
+    a = Math.abs(Math.round(a));
+    b = Math.abs(Math.round(b));
+    while (b) { const t = a % b; a = b; b = t; }
+    return a || 1;
+  }
+
+  function pitchRadius(z) {
+    return (MODULE * z) / 2;
+  }
+
+  function computeLayout() {
+    const t = state.teeth[state.mode];
+    const gears = [];
+
+    if (state.mode === 'single') {
+      const zA = t.A, zB = t.B;
+      const rA = pitchRadius(zA), rB = pitchRadius(zB);
+      // Exact meshing phase: B red tooth starts at 12 o'clock (pi/2).
+      // Gear A to the left of B (betaAB = 0).
+      // Condition: -(zA * thetaA0)/(2pi) + zB*(pi - thetaB0)/(2pi) ≡ 0.5 (mod 1)
+      const thetaB0 = Math.PI / 2;
+      const phaseA = (zB * (Math.PI - thetaB0)) / (2 * Math.PI) - 0.5;
+      const kA = Math.round((zA / 4) - phaseA);
+      const thetaA0 = (2 * Math.PI / zA) * (kA + phaseA);
+
+      // Exact centering of horizontal span [xA - rA, xB + rB]
+      const totalSpan = 2 * rA + 2 * rB;
+      const leftEdge = -totalSpan / 2;
+      gears.push({
+        id: 'A', role: '小齿轮（主动）', z: zA, r: rA,
+        x: leftEdge + rA,
+        y: 0, zPos: 0, theta0: thetaA0, dir: -1, color: COLORS.A
+      });
+      gears.push({
+        id: 'B', role: '大齿轮（从动）', z: zB, r: rB,
+        x: leftEdge + 2 * rA + rB,
+        y: 0, zPos: 0, theta0: thetaB0, dir: 1, color: COLORS.B
+      });
+
+      const meshAB = { x: gears[0].x + rA, y: 0, z: 0, label: 'A–B 啮合点' };
+      const maxR = Math.max(rA, rB) + 1.15 * MODULE;
+      return {
+        gears,
+        meshPoints: [meshAB],
+        coaxShaft: null,
+        sceneWidth: totalSpan + 2.4 * MODULE,
+        sceneHeight: maxR * 2,
+        floorY: -maxR - 4.2
+      };
+    }
+
+    // Mode 2: Compound 4-Gear Train (A — B / C — D)
+    const zA = t.A, zB = t.B, zC = t.C, zD = t.D;
+    const rA = pitchRadius(zA), rB = pitchRadius(zB), rC = pitchRadius(zC), rD = pitchRadius(zD);
+
+    // Relative positions before horizontal centering:
+    // B and C coaxial at x = 0 (B back layer, C front layer)
+    // A at x = -(rA + rB) on back layer; D at x = +(rC + rD) on front layer
+    const xB0 = 0;
+    const xA0 = -(rA + rB);
+    const xC0 = 0;
+    const xD0 = +(rC + rD);
+
+    const minX = Math.min(xA0 - rA, xB0 - rB, xC0 - rC);
+    const maxX = Math.max(xB0 + rB, xC0 + rC, xD0 + rD);
+    const shiftX = -(minX + maxX) / 2;
+
+    // Exact initial phases:
+    // Both coaxial gears B & C have their red tooth pointing straight UP (12 o'clock)
+    const thetaB0 = Math.PI / 2;
+    const thetaC0 = Math.PI / 2;
+
+    // A (left, CW) meshes with B (center, CCW), betaAB = 0:
+    // PhiA + PhiB = -zA*thetaA0/(2pi) + zB*(pi - thetaB0)/(2pi) ≡ 0.5 (mod 1)
+    const phaseA = (zB * (Math.PI - thetaB0)) / (2 * Math.PI) - 0.5;
+    const kA = Math.round((zA / 4) - phaseA);
+    const thetaA0 = (2 * Math.PI / zA) * (kA + phaseA);
+
+    // C (center, CCW) meshes with D (right, CW), betaCD = 0:
+    // PhiC + PhiD = -zC*thetaC0/(2pi) + zD*(pi - thetaD0)/(2pi) ≡ 0.5 (mod 1)
+    const phaseD = (zD / 2) - (zC * thetaC0) / (2 * Math.PI) - 0.5;
+    const kD = Math.round((zD / 4) - phaseD);
+    const thetaD0 = (2 * Math.PI / zD) * (kD + phaseD);
+
+    gears.push({
+      id: 'A', role: '主动轮', z: zA, r: rA,
+      x: xA0 + shiftX, y: 0, zPos: -LAYER_Z_OFFSET, theta0: thetaA0, dir: -1, color: COLORS.A
+    });
+    gears.push({
+      id: 'B', role: '同轴大轮', z: zB, r: rB,
+      x: xB0 + shiftX, y: 0, zPos: -LAYER_Z_OFFSET, theta0: thetaB0, dir: 1, color: COLORS.B
+    });
+    gears.push({
+      id: 'C', role: '同轴小轮', z: zC, r: rC,
+      x: xC0 + shiftX, y: 0, zPos: +LAYER_Z_OFFSET, theta0: thetaC0, dir: 1, color: COLORS.C
+    });
+    gears.push({
+      id: 'D', role: '输出轮', z: zD, r: rD,
+      x: xD0 + shiftX, y: 0, zPos: +LAYER_Z_OFFSET, theta0: thetaD0, dir: -1, color: COLORS.D
+    });
+
+    const maxR = Math.max(rA, rB, rC, rD) + 1.15 * MODULE;
+    return {
+      gears,
+      meshPoints: [
+        { x: gears[0].x + rA, y: 0, z: -LAYER_Z_OFFSET, label: 'A–B 啮合（后层）' },
+        { x: gears[2].x + rC, y: 0, z: +LAYER_Z_OFFSET, label: 'C–D 啮合（前层）' }
+      ],
+      coaxShaft: {
+        x: shiftX, y: 0,
+        zStart: -LAYER_Z_OFFSET - HUB_THICKNESS * 0.5 - 3.0,
+        zEnd: +LAYER_Z_OFFSET + HUB_THICKNESS * 0.5 + 3.4,
+        radius: 2.35
+      },
+      sceneWidth: (maxX - minX) + 3.2 * MODULE,
+      sceneHeight: maxR * 2,
+      floorY: -maxR - 4.2
+    };
+  }
+
+  function computeKinematics() {
+    const t = state.teeth[state.mode];
+    const T_A = state.teethTurnedA;
+    // Always display synchronized design RPMs from slider so paused classroom comparisons still show exact equalities (e.g. B = C)
+    const rpmA = state.driverRpm;
+
+    if (state.mode === 'single') {
+      const nA = T_A / t.A;
+      const T_B = T_A;
+      const nB = T_B / t.B;
+      const rpmB = rpmA * (t.A / t.B);
+      return {
+        A: { teeth: T_A, turns: nA, rpm: rpmA, angleDelta: -2 * Math.PI * nA, cw: true },
+        B: { teeth: T_B, turns: nB, rpm: rpmB, angleDelta: +2 * Math.PI * nB, cw: false }
+      };
+    } else {
+      const nA = T_A / t.A;
+      const T_B = T_A;
+      const nB = T_B / t.B;
+      const nC = nB;               // Coaxial: identical turns & RPM!
+      const T_C = nC * t.C;
+      const T_D = T_C;             // Meshed C–D: identical teeth passed!
+      const nD = T_D / t.D;
+
+      const rpmB = rpmA * (t.A / t.B);
+      const rpmC = rpmB;
+      const rpmD = rpmC * (t.C / t.D);
+      return {
+        A: { teeth: T_A, turns: nA, rpm: rpmA, angleDelta: -2 * Math.PI * nA, cw: true },
+        B: { teeth: T_B, turns: nB, rpm: rpmB, angleDelta: +2 * Math.PI * nB, cw: false },
+        C: { teeth: T_C, turns: nC, rpm: rpmC, angleDelta: +2 * Math.PI * nC, cw: false },
+        D: { teeth: T_D, turns: nD, rpm: rpmD, angleDelta: -2 * Math.PI * nD, cw: true }
+      };
+    }
+  }
+
+  // =========================================================================
+  // 3. Pure-JS 3D Vector & Matrix Math
+  // =========================================================================
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+
+  function mat4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy / 2);
+    const nf = 1 / (near - far);
+    const out = new Float32Array(16);
+    out[0] = f / aspect;
+    out[5] = f;
+    out[10] = (far + near) * nf;
+    out[11] = -1;
+    out[14] = (2 * far * near) * nf;
+    return out;
+  }
+
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let len = Math.hypot(zx, zy, zz) || 1;
+    zx /= len; zy /= len; zz /= len;
+
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    len = Math.hypot(xx, xy, xz) || 1;
+    xx /= len; xy /= len; xz /= len;
+
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+
+    const out = new Float32Array(16);
+    out[0] = xx; out[1] = yx; out[2]  = zx; out[3]  = 0;
+    out[4] = xy; out[5] = yy; out[6]  = zy; out[7]  = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    out[15] = 1;
+    return out;
+  }
+
+  function mat4TranslateRotZ(x, y, z, angle) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return new Float32Array([
+       c, s, 0, 0,
+      -s, c, 0, 0,
+       0, 0, 1, 0,
+       x, y, z, 1
+    ]);
+  }
+
+  function projectPoint(vpMat, p, w, h) {
+    const x = p[0], y = p[1], z = p[2];
+    const cx = vpMat[0] * x + vpMat[4] * y + vpMat[8]  * z + vpMat[12];
+    const cy = vpMat[1] * x + vpMat[5] * y + vpMat[9]  * z + vpMat[13];
+    const cz = vpMat[2] * x + vpMat[6] * y + vpMat[10] * z + vpMat[14];
+    const cw = vpMat[3] * x + vpMat[7] * y + vpMat[11] * z + vpMat[15];
+    if (cw <= 0.001) return null;
+    const ndcX = cx / cw, ndcY = cy / cw, ndcZ = cz / cw;
+    return {
+      x: (ndcX * 0.5 + 0.5) * w,
+      y: (0.5 - ndcY * 0.5) * h,
+      depth: ndcZ,
+      w: cw
+    };
+  }
+
+  // =========================================================================
+  // 4. Exact 20° Involute 3D Extruded Gear Mesh Generator
+  // =========================================================================
+  function involuteFn(phi) {
+    return Math.tan(phi) - phi;
+  }
+
+  function buildGearProfile(z) {
+    const rp = pitchRadius(z);
+    const rb = rp * Math.cos(PRESSURE_ANGLE);
+    const ra = rp + 0.88 * MODULE;     // Addendum
+    const rf = Math.max(2.6, rp - 1.15 * MODULE); // Dedendum (radial clearance = 0.27m)
+
+    const pitchStep = (2 * Math.PI) / z;
+    // Slightly below 0.50*pi/z for realistic visual backlash -> zero tooth clipping at any angle
+    const halfToothPitchAngle = (0.475 * Math.PI) / z;
+    const invAlpha = involuteFn(PRESSURE_ANGLE);
+
+    const halfWidthAtR = (r) => {
+      if (r <= rb) {
+        return halfToothPitchAngle + invAlpha;
+      }
+      const phi = Math.acos(Math.min(1, rb / r));
+      return halfToothPitchAngle + invAlpha - involuteFn(phi);
+    };
+
+    const pts = []; // Array of { r, a, toothIndex }
+    const rStartInv = Math.max(rf + 0.14 * MODULE, rb);
+    const rootSpreadExtra = Math.min(0.06 * pitchStep, 0.22 / Math.max(rf, 4));
+
+    for (let k = 0; k < z; k++) {
+      const center = k * pitchStep;
+      const hwRoot = halfWidthAtR(rStartInv) + rootSpreadExtra;
+      const hwTip = Math.max(0.012, halfWidthAtR(ra));
+
+      // Valley midpoint before tooth k
+      pts.push({ r: rf, a: center - pitchStep * 0.5, tooth: k });
+      // Left root fillet base
+      pts.push({ r: rf, a: center - Math.min(pitchStep * 0.45, hwRoot), tooth: k });
+
+      // Left flank (bottom to top)
+      if (rf < rb - 0.08 * MODULE) {
+        const hwB = halfWidthAtR(rb);
+        pts.push({ r: rb, a: center - hwB, tooth: k });
+      }
+      const steps = 4;
+      for (let s = 1; s <= steps; s++) {
+        const frac = s / steps;
+        const rr = rStartInv + (ra - rStartInv) * frac;
+        const hw = Math.max(hwTip, halfWidthAtR(rr));
+        pts.push({ r: rr, a: center - hw, tooth: k });
+      }
+
+      // Tip midpoint (subtle crown)
+      pts.push({ r: ra + 0.015 * MODULE, a: center, tooth: k });
+
+      // Right flank (top to bottom)
+      for (let s = steps; s >= 1; s--) {
+        const frac = s / steps;
+        const rr = rStartInv + (ra - rStartInv) * frac;
+        const hw = Math.max(hwTip, halfWidthAtR(rr));
+        pts.push({ r: rr, a: center + hw, tooth: k });
+      }
+      if (rf < rb - 0.08 * MODULE) {
+        const hwB = halfWidthAtR(rb);
+        pts.push({ r: rb, a: center + hwB, tooth: k });
+      }
+
+      // Right root fillet base
+      pts.push({ r: rf, a: center + Math.min(pitchStep * 0.45, hwRoot), tooth: k });
+    }
+
+    return { pts, rp, ra, rf };
+  }
+
+  function createMeshBuilder() {
+    const pos = [];
+    const norm = [];
+    const col = [];
+    const spec = [];
+
+    function pushVert(p, n, c, s) {
+      pos.push(p[0], p[1], p[2]);
+      norm.push(n[0], n[1], n[2]);
+      col.push(c[0], c[1], c[2]);
+      spec.push(s);
+    }
+
+    function addTri(a, b, c, color, shininess = 0.35, customNorm = null) {
+      let n = customNorm;
+      if (!n) {
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+        const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        let nx = uy * vz - uz * vy;
+        let ny = uz * vx - ux * vz;
+        let nz = ux * vy - uy * vx;
+        const l = Math.hypot(nx, ny, nz) || 1;
+        n = [nx / l, ny / l, nz / l];
+      }
+      pushVert(a, n, color, shininess);
+      pushVert(b, n, color, shininess);
+      pushVert(c, n, color, shininess);
+    }
+
+    function addQuad(a, b, c, d, color, shininess = 0.35, customNorm = null) {
+      addTri(a, b, c, color, shininess, customNorm);
+      addTri(a, c, d, color, shininess, customNorm);
+    }
+
+    function addCylinderRing(rIn, rOut, z0, z1, segs, colorFront, colorSide, shininess = 0.45, colorFn = null) {
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const midA = (a0 + a1) * 0.5;
+        const cf = colorFn ? colorFn(midA, colorFront) : colorFront;
+        const cs = colorFn ? colorFn(midA, colorSide) : colorSide;
+
+        const oi0 = [rOut * c0, rOut * s0, z1], oi1 = [rOut * c1, rOut * s1, z1];
+        const ii0 = [rIn  * c0, rIn  * s0, z1], ii1 = [rIn  * c1, rIn  * s1, z1];
+        const ob0 = [rOut * c0, rOut * s0, z0], ob1 = [rOut * c1, rOut * s1, z0];
+        const ib0 = [rIn  * c0, rIn  * s0, z0], ib1 = [rIn  * c1, rIn  * s1, z0];
+
+        // Front cap (+z)
+        addQuad(ii0, oi0, oi1, ii1, cf, shininess, [0, 0, 1]);
+        // Back cap (-z)
+        addQuad(ib0, ib1, ob1, ob0, cf, shininess, [0, 0, -1]);
+        // Outer cylindrical wall
+        const nmOut = [Math.cos(midA), Math.sin(midA), 0];
+        addQuad(ob0, ob1, oi1, oi0, cs, shininess, nmOut);
+        // Inner cylindrical wall (if rIn > 0.01)
+        if (rIn > 0.01) {
+          const nmIn = [-Math.cos(midA), -Math.sin(midA), 0];
+          addQuad(ib1, ib0, ii0, ii1, cs, shininess, nmIn);
+        }
+      }
+    }
+
+    return {
+      addTri, addQuad, addCylinderRing,
+      build() {
+        return {
+          positions: new Float32Array(pos),
+          normals: new Float32Array(norm),
+          colors: new Float32Array(col),
+          specs: new Float32Array(spec),
+          count: pos.length / 3
+        };
+      }
+    };
+  }
+
+  function buildGearMeshData(z, colorDef) {
+    const mb = createMeshBuilder();
+    const { pts, rf } = buildGearProfile(z);
+    const n = pts.length;
+
+    const halfT = GEAR_THICKNESS * 0.5;
+    const halfW = WEB_THICKNESS * 0.5;
+    const halfH = HUB_THICKNESS * 0.5;
+
+    const rBore = 2.35;
+    const rHub = Math.min(rf - 0.65, Math.max(rBore + 1.55, rf * 0.30));
+    const rRimIn = Math.max(rHub + 0.5, rf - Math.min(2.7, rf * 0.24));
+
+    const bodyCol = colorDef.rgb;
+    const flankCol = bodyCol.map(v => v * 0.86);
+    const webCol = colorDef.web;
+    const redCol = COLORS.red.rgb;
+    const redFlank = COLORS.red.dark;
+    const pitchStep = (2 * Math.PI) / z;
+
+    // 1. Extruded Involute Teeth + Outer Rim
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[i];
+      const p1 = pts[(i + 1) % n];
+
+      // Determine if segment belongs to Tooth #0 (calibration red tooth)
+      const midAngleNorm = ((p0.a + p1.a) * 0.5 + Math.PI * 2) % (Math.PI * 2);
+      const isRedTooth = (p0.tooth === 0 && p1.tooth === 0) &&
+        (midAngleNorm < pitchStep * 0.48 || midAngleNorm > Math.PI * 2 - pitchStep * 0.48);
+
+      const faceColor = isRedTooth ? redCol : bodyCol;
+      const sideColor = isRedTooth ? redFlank : flankCol;
+
+      const x0 = p0.r * Math.cos(p0.a), y0 = p0.r * Math.sin(p0.a);
+      const x1 = p1.r * Math.cos(p1.a), y1 = p1.r * Math.sin(p1.a);
+      const ix0 = rRimIn * Math.cos(p0.a), iy0 = rRimIn * Math.sin(p0.a);
+      const ix1 = rRimIn * Math.cos(p1.a), iy1 = rRimIn * Math.sin(p1.a);
+
+      // Front rim + tooth face (+Z)
+      mb.addQuad(
+        [ix0, iy0, halfT], [x0, y0, halfT], [x1, y1, halfT], [ix1, iy1, halfT],
+        faceColor, isRedTooth ? 0.55 : 0.42, [0, 0, 1]
+      );
+      // Back rim + tooth face (-Z)
+      mb.addQuad(
+        [ix0, iy0, -halfT], [ix1, iy1, -halfT], [x1, y1, -halfT], [x0, y0, -halfT],
+        faceColor, isRedTooth ? 0.55 : 0.42, [0, 0, -1]
+      );
+
+      // Outer tooth flank wall (outward normal)
+      const ex = x1 - x0, ey = y1 - y0;
+      const el = Math.hypot(ex, ey) || 1;
+      const outN = [ey / el, -ex / el, 0];
+      mb.addQuad(
+        [x0, y0, -halfT], [x1, y1, -halfT], [x1, y1, halfT], [x0, y0, halfT],
+        sideColor, 0.48, outN
+      );
+
+      // Inner rim step wall down to recessed web
+      const inN = [-Math.cos((p0.a + p1.a) * 0.5), -Math.sin((p0.a + p1.a) * 0.5), 0];
+      mb.addQuad(
+        [ix1, iy1, halfW], [ix0, iy0, halfW], [ix0, iy0, halfT], [ix1, iy1, halfT],
+        flankCol, 0.35, inN
+      );
+      mb.addQuad(
+        [ix1, iy1, -halfT], [ix0, iy0, -halfT], [ix0, iy0, -halfW], [ix1, iy1, -halfW],
+        flankCol, 0.35, inN
+      );
+    }
+
+    // 2. Spokes (for medium/large gears so depth & coaxial layer behind show through!) or solid recessed web
+    const webRadialSpan = rRimIn - rHub;
+    if (webRadialSpan > 3.2) {
+      const spokeCount = z >= 42 ? 6 : 5;
+      // Add inner rim ring floor & hub lip on web thickness
+      mb.addCylinderRing(rRimIn - 0.15, rRimIn + 0.05, -halfW, halfW, 48, webCol, flankCol, 0.3);
+
+      for (let s = 0; s < spokeCount; s++) {
+        const ang = (s / spokeCount) * Math.PI * 2; // Spoke 0 aligns directly with Tooth #0 (red)!
+        const isRedSpoke = (s === 0);
+        const sCol = isRedSpoke ? redCol : webCol;
+        const sSide = isRedSpoke ? redFlank : flankCol;
+        const halfWidth = Math.min(2.15, Math.max(1.05, rRimIn * 0.11));
+
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const px = -sa * halfWidth, py = ca * halfWidth;
+
+        const r0 = rHub - 0.15;
+        const r1 = rRimIn + 0.12;
+        const p0L = [r0 * ca + px, r0 * sa + py];
+        const p0R = [r0 * ca - px, r0 * sa - py];
+        const p1L = [r1 * ca + px, r1 * sa + py];
+        const p1R = [r1 * ca - px, r1 * sa - py];
+
+        // Front & back spoke faces
+        mb.addQuad([p0R[0], p0R[1], halfW], [p1R[0], p1R[1], halfW], [p1L[0], p1L[1], halfW], [p0L[0], p0L[1], halfW], sCol, 0.4, [0, 0, 1]);
+        mb.addQuad([p0L[0], p0L[1], -halfW], [p1L[0], p1L[1], -halfW], [p1R[0], p1R[1], -halfW], [p0R[0], p0R[1], -halfW], sCol, 0.4, [0, 0, -1]);
+        // Spoke side walls
+        mb.addQuad([p0L[0], p0L[1], -halfW], [p0L[0], p0L[1], halfW], [p1L[0], p1L[1], halfW], [p1L[0], p1L[1], -halfW], sSide, 0.35, [-sa, ca, 0]);
+        mb.addQuad([p1R[0], p1R[1], -halfW], [p1R[0], p1R[1], halfW], [p0R[0], p0R[1], halfW], [p0R[0], p0R[1], -halfW], sSide, 0.35, [sa, -ca, 0]);
+      }
+    } else {
+      // Solid recessed web for compact gears (e.g. z = 12..18), with vivid red radial stripe aligned to Tooth #0
+      const segs = Math.max(36, z * 2);
+      const stripeHalf = Math.max(0.14, pitchStep * 0.55);
+      mb.addCylinderRing(rHub - 0.05, rRimIn + 0.05, -halfW, halfW, segs, webCol, flankCol, 0.35, (a, def) => {
+        const na = (a + Math.PI * 2) % (Math.PI * 2);
+        return (na < stripeHalf || na > Math.PI * 2 - stripeHalf) ? redCol : def;
+      });
+    }
+
+    // 3. Central Raised Hub Boss
+    mb.addCylinderRing(rBore, rHub, -halfH, halfH, 32, COLORS.hubSteel, COLORS.steelDark, 0.65);
+
+    // 4. Hub-to-tooth red index pin on front & back of hub (points directly to Tooth #0)
+    const pinR0 = rBore + 0.15, pinR1 = rHub - 0.05;
+    if (pinR1 > pinR0 + 0.3) {
+      const pw = 0.42;
+      const pz = halfH + 0.12;
+      mb.addQuad([pinR0, -pw, pz], [pinR1, -pw, pz], [pinR1, pw, pz], [pinR0, pw, pz], redCol, 0.6, [0, 0, 1]);
+      mb.addQuad([pinR0, pw, -pz], [pinR1, pw, -pz], [pinR1, -pw, -pz], [pinR0, -pw, -pz], redCol, 0.6, [0, 0, -1]);
+    }
+
+    return mb.build();
+  }
+
+  function buildShaftMeshData(radius, z0, z1, withKeyway = true) {
+    const mb = createMeshBuilder();
+    const segs = 32;
+    mb.addCylinderRing(0, radius, z0, z1, segs, COLORS.steel, COLORS.steel, 0.78);
+
+    // Subtle dark end bevel cap
+    mb.addCylinderRing(0, radius * 0.62, z0 - 0.18, z1 + 0.18, 24, COLORS.steelDark, COLORS.steelDark, 0.5);
+
+    // Prominent rotating keyway bar along +X (aligned with local angle 0, matching B/C red teeth!)
+    if (withKeyway) {
+      const kw = 0.55, kh = radius + 0.35;
+      const x0 = radius * 0.75, x1 = kh;
+      // Top (+X), side (+Y), side (-Y), front (+Z), back (-Z)
+      mb.addQuad([x1, -kw, z0 + 0.4], [x1, kw, z0 + 0.4], [x1, kw, z1 - 0.4], [x1, -kw, z1 - 0.4], COLORS.keyStripe, 0.65, [1, 0, 0]);
+      mb.addQuad([x0, kw, z0 + 0.4], [x0, kw, z1 - 0.4], [x1, kw, z1 - 0.4], [x1, kw, z0 + 0.4], COLORS.red.dark, 0.55, [0, 1, 0]);
+      mb.addQuad([x1, -kw, z0 + 0.4], [x1, -kw, z1 - 0.4], [x0, -kw, z1 - 0.4], [x0, -kw, z0 + 0.4], COLORS.red.dark, 0.55, [0, -1, 0]);
+      mb.addQuad([x0, -kw, z1 - 0.4], [x1, -kw, z1 - 0.4], [x1, kw, z1 - 0.4], [x0, kw, z1 - 0.4], COLORS.keyStripe, 0.6, [0, 0, 1]);
+      mb.addQuad([x0, kw, z0 + 0.4], [x1, kw, z0 + 0.4], [x1, -kw, z0 + 0.4], [x0, -kw, z0 + 0.4], COLORS.keyStripe, 0.6, [0, 0, -1]);
+
+      // Decorative machined collar in the center gap between B and C
+      mb.addCylinderRing(radius * 0.98, radius * 1.24, -1.1, 1.1, 32, COLORS.steelDark, COLORS.steelDark, 0.7);
+    }
+    return mb.build();
+  }
+
+  function buildFloorGridData(floorY, halfW, halfD) {
+    const mb = createMeshBuilder();
+    // Subtle studio floor shadow plate + crisp light technical grid quads
+    const gridColor = [0.81, 0.86, 0.91];
+    const majorColor = [0.71, 0.78, 0.85];
+    const step = 8;
+    const lw = 0.14;
+
+    for (let x = -Math.floor(halfW / step) * step; x <= halfW; x += step) {
+      const col = (Math.abs(x) % (step * 2) === 0) ? majorColor : gridColor;
+      const w = (Math.abs(x) % (step * 2) === 0) ? lw * 1.45 : lw;
+      mb.addQuad([x - w, floorY, -halfD], [x + w, floorY, -halfD], [x + w, floorY, halfD], [x - w, floorY, halfD], col, 0.05, [0, 1, 0]);
+    }
+    for (let z = -Math.floor(halfD / step) * step; z <= halfD; z += step) {
+      const col = (Math.abs(z) % (step * 2) === 0) ? majorColor : gridColor;
+      const w = (Math.abs(z) % (step * 2) === 0) ? lw * 1.45 : lw;
+      mb.addQuad([-halfW, floorY, z - w], [halfW, floorY, z - w], [halfW, floorY, z + w], [-halfW, floorY, z + w], col, 0.05, [0, 1, 0]);
+    }
+    return mb.build();
+  }
+
+  // =========================================================================
+  // 5. WebGL 3D Renderer (with automatic Canvas2D 3D fallback)
+  // =========================================================================
+  const glCanvas = document.getElementById('glCanvas');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const octx = overlayCanvas.getContext('2d');
+
+  let gl = null;
+  let glProg = null;
+  let glLocs = null;
+  let meshCache = {}; // { gearKey: { posBuf, normBuf, colBuf, specBuf, count } }
+  let staticMeshes = { coaxShaft: null, axlePin: null, floorGrid: null };
+  let currentLayout = null;
+
+  function initWebGL() {
+    try {
+      gl = glCanvas.getContext('webgl', {
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true
+      }) || glCanvas.getContext('experimental-webgl', {
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true
+      });
+    } catch (e) {
+      gl = null;
+    }
+
+    if (!gl) {
+      state.useWebGL = false;
+      return false;
+    }
+
+    const vsSrc = `
+      attribute vec3 aPos;
+      attribute vec3 aNorm;
+      attribute vec3 aColor;
+      attribute float aSpec;
+      uniform mat4 uModel;
+      uniform mat4 uVP;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying float vSpec;
+      void main() {
+        vec4 worldPos = uModel * vec4(aPos, 1.0);
+        vWorldPos = worldPos.xyz;
+        vNormal = normalize(mat3(uModel) * aNorm);
+        vColor = aColor;
+        vSpec = aSpec;
+        gl_Position = uVP * worldPos;
+      }
+    `;
+
+    const fsSrc = `
+      precision mediump float;
+      uniform vec3 uCamPos;
+      varying vec3 vWorldPos;
+      varying vec3 vNormal;
+      varying vec3 vColor;
+      varying float vSpec;
+      void main() {
+        vec3 N = normalize(vNormal);
+        vec3 V = normalize(uCamPos - vWorldPos);
+
+        // Studio three-point + hemisphere lighting tuned for bright classroom projector
+        vec3 L1 = normalize(vec3(-0.42, 0.72, 0.85)); // Key light
+        vec3 L2 = normalize(vec3(0.68, -0.28, 0.55)); // Cool fill
+        vec3 L3 = normalize(vec3(0.15, 0.55, -0.82)); // Back rim
+
+        float diff1 = max(dot(N, L1), 0.0);
+        float diff2 = max(dot(N, L2), 0.0);
+        float diff3 = max(dot(N, L3), 0.0);
+
+        // Hemisphere ambient
+        float hemi = N.y * 0.5 + 0.5;
+        vec3 ambient = mix(vec3(0.36, 0.40, 0.45), vec3(0.56, 0.60, 0.65), hemi);
+
+        // Blinn-Phong specular
+        vec3 H1 = normalize(L1 + V);
+        float spec1 = pow(max(dot(N, H1), 0.0), 36.0) * vSpec * 0.65;
+        vec3 H2 = normalize(L2 + V);
+        float spec2 = pow(max(dot(N, H2), 0.0), 22.0) * vSpec * 0.22;
+
+        // Subtle rim highlight for crisp tooth silhouette
+        float rim = pow(1.0 - max(dot(N, V), 0.0), 2.6) * 0.16;
+
+        vec3 lit = vColor * (ambient + diff1 * 0.72 + diff2 * 0.24 + diff3 * 0.18)
+                 + vec3(1.0, 0.99, 0.96) * spec1
+                 + vec3(0.86, 0.93, 1.0) * spec2
+                 + vec3(0.85, 0.91, 0.98) * rim;
+
+        gl_FragColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+      }
+    `;
+
+    const compile = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        throw new Error(gl.getShaderInfoLog(sh));
+      }
+      return sh;
+    };
+
+    const vs = compile(gl.VERTEX_SHADER, vsSrc);
+    const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+    glProg = gl.createProgram();
+    gl.attachShader(glProg, vs);
+    gl.attachShader(glProg, fs);
+    gl.linkProgram(glProg);
+    if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(glProg));
+    }
+
+    glLocs = {
+      aPos: gl.getAttribLocation(glProg, 'aPos'),
+      aNorm: gl.getAttribLocation(glProg, 'aNorm'),
+      aColor: gl.getAttribLocation(glProg, 'aColor'),
+      aSpec: gl.getAttribLocation(glProg, 'aSpec'),
+      uModel: gl.getUniformLocation(glProg, 'uModel'),
+      uVP: gl.getUniformLocation(glProg, 'uVP'),
+      uCamPos: gl.getUniformLocation(glProg, 'uCamPos')
+    };
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+
+    return true;
+  }
+
+  function uploadMesh(data) {
+    if (!gl) return data;
+    const makeBuf = (arr) => {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+      return b;
+    };
+    return {
+      posBuf: makeBuf(data.positions),
+      normBuf: makeBuf(data.normals),
+      colBuf: makeBuf(data.colors),
+      specBuf: makeBuf(data.specs),
+      count: data.count
+    };
+  }
+
+  function deleteGpuMesh(m) {
+    if (!gl || !m || !m.posBuf) return;
+    gl.deleteBuffer(m.posBuf);
+    gl.deleteBuffer(m.normBuf);
+    gl.deleteBuffer(m.colBuf);
+    gl.deleteBuffer(m.specBuf);
+  }
+
+  function drawGpuMesh(gpuMesh, modelMat) {
+    gl.uniformMatrix4fv(glLocs.uModel, false, modelMat);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpuMesh.posBuf);
+    gl.enableVertexAttribArray(glLocs.aPos);
+    gl.vertexAttribPointer(glLocs.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpuMesh.normBuf);
+    gl.enableVertexAttribArray(glLocs.aNorm);
+    gl.vertexAttribPointer(glLocs.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpuMesh.colBuf);
+    gl.enableVertexAttribArray(glLocs.aColor);
+    gl.vertexAttribPointer(glLocs.aColor, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gpuMesh.specBuf);
+    gl.enableVertexAttribArray(glLocs.aSpec);
+    gl.vertexAttribPointer(glLocs.aSpec, 1, gl.FLOAT, false, 0, 0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, gpuMesh.count);
+  }
+
+  function rebuildSceneMeshes() {
+    currentLayout = computeLayout();
+
+    // Clean old cached meshes not needed? Keep small LRU or rebuild cleanly
+    Object.values(meshCache).forEach(deleteGpuMesh);
+    meshCache = {};
+
+    for (const g of currentLayout.gears) {
+      const data = buildGearMeshData(g.z, g.color);
+      meshCache[g.id] = state.useWebGL ? uploadMesh(data) : { raw: data, profile: buildGearProfile(g.z) };
+    }
+
+    if (staticMeshes.coaxShaft) deleteGpuMesh(staticMeshes.coaxShaft);
+    if (staticMeshes.axlePin) deleteGpuMesh(staticMeshes.axlePin);
+    if (staticMeshes.floorGrid) deleteGpuMesh(staticMeshes.floorGrid);
+
+    const pinData = buildShaftMeshData(2.3, -HUB_THICKNESS * 0.5 - 1.6, HUB_THICKNESS * 0.5 + 1.8, false);
+    staticMeshes.axlePin = state.useWebGL ? uploadMesh(pinData) : null;
+
+    if (currentLayout.coaxShaft) {
+      const cs = currentLayout.coaxShaft;
+      const csData = buildShaftMeshData(cs.radius, cs.zStart, cs.zEnd, true);
+      staticMeshes.coaxShaft = state.useWebGL ? uploadMesh(csData) : null;
+    } else {
+      staticMeshes.coaxShaft = null;
+    }
+
+    const halfW = Math.max(58, currentLayout.sceneWidth * 0.68);
+    const gridData = buildFloorGridData(currentLayout.floorY, halfW, 38);
+    staticMeshes.floorGrid = state.useWebGL ? uploadMesh(gridData) : null;
+  }
+
+  // =========================================================================
+  // 6. Camera, Projection & 2D Classroom Annotation Overlay
+  // =========================================================================
+  function getCameraMatrices(width, height) {
+    const aspect = Math.max(0.4, width / Math.max(1, height));
+    const isFront = (Math.abs(state.cam.yaw) < 0.02 && Math.abs(state.cam.pitch) < 0.02);
+    const fov = (isFront ? 28 : 34) * Math.PI / 180;
+
+    // Fit scene cleanly inside viewport regardless of tooth counts or screen aspect ratio
+    const padW = currentLayout.sceneWidth * 1.18;
+    const padH = currentLayout.sceneHeight * 1.38;
+    const distH = (padH * 0.5) / Math.tan(fov * 0.5);
+    const distW = (padW * 0.5) / (Math.tan(fov * 0.5) * aspect);
+    const baseDist = Math.max(distH, distW);
+    const dist = baseDist / state.cam.zoom;
+
+    const cp = Math.cos(state.cam.pitch);
+    const sp = Math.sin(state.cam.pitch);
+    const cy = Math.cos(state.cam.yaw);
+    const sy = Math.sin(state.cam.yaw);
+
+    // Slight vertical shift so labels above/below balance with floating toolbar
+    const targetY = -1.2;
+    const eye = [
+      dist * cp * sy,
+      targetY + dist * sp,
+      dist * cp * cy
+    ];
+    const target = [0, targetY, 0];
+
+    const proj = mat4Perspective(fov, aspect, 2.0, dist * 4.5);
+    const view = mat4LookAt(eye, target, [0, 1, 0]);
+    const vp = mat4Mul(proj, view);
+    return { vp, eye, target, dist };
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBadge(ctx, cx, cy, text, bg, fg = '#FFFFFF', border = null, fontSize = 13) {
+    ctx.save();
+    ctx.font = `800 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const metrics = ctx.measureText(text);
+    const padX = 9, padY = 5;
+    const bw = metrics.width + padX * 2;
+    const bh = fontSize + padY * 2;
+    const rx = Math.round(cx - bw / 2);
+    const ry = Math.round(cy - bh / 2);
+
+    ctx.shadowColor = 'rgba(16, 42, 67, 0.16)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    drawRoundedRect(ctx, rx, ry, bw, bh, 7);
+    ctx.fillStyle = bg;
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    if (border) {
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, rx + bw / 2, ry + bh / 2 + 0.5);
+    ctx.restore();
+    return { x: rx, y: ry, w: bw, h: bh };
+  }
+
+  function drawOverlay(vp, width, height, kin) {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (overlayCanvas.width !== Math.round(width * dpr) || overlayCanvas.height !== Math.round(height * dpr)) {
+      overlayCanvas.width = Math.round(width * dpr);
+      overlayCanvas.height = Math.round(height * dpr);
+    }
+
+    octx.save();
+    octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    octx.clearRect(0, 0, width, height);
+
+    const compact = width < 700 || height < 460;
+    const badgeFont = compact ? 11.5 : 13;
+
+    // 1. Stationary Start Reference Markers (red pointer outside each gear's theta0!)
+    for (const g of currentLayout.gears) {
+      const rTip = g.r + 1.55 * MODULE;
+      const rOut = g.r + 3.4 * MODULE;
+      const c0 = Math.cos(g.theta0), s0 = Math.sin(g.theta0);
+      const zFront = g.zPos + GEAR_THICKNESS * 0.5;
+
+      const pTip = projectPoint(vp, [g.x + rTip * c0, g.y + rTip * s0, zFront], width, height);
+      const pOut = projectPoint(vp, [g.x + rOut * c0, g.y + rOut * s0, zFront], width, height);
+      if (pTip && pOut) {
+        const dx = pOut.x - pTip.x, dy = pOut.y - pTip.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const ux = dx / len, uy = dy / len;
+        const px = -uy, py = ux;
+        const sz = compact ? 5.5 : 6.8;
+
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(pTip.x, pTip.y);
+        octx.lineTo(pTip.x + ux * (sz * 1.55) + px * sz, pTip.y + uy * (sz * 1.55) + py * sz);
+        octx.lineTo(pTip.x + ux * (sz * 1.55) - px * sz, pTip.y + uy * (sz * 1.55) - py * sz);
+        octx.closePath();
+        octx.fillStyle = '#C93B1A';
+        octx.fill();
+        octx.strokeStyle = '#FFFFFF';
+        octx.lineWidth = 1.4;
+        octx.stroke();
+        octx.restore();
+      }
+
+      // 2. Curved Rotation Direction Arrow projected right in front of each gear's rim
+      const isCW = kin[g.id].cw;
+      const arcR = g.r * 0.64;
+      const arcBase = (g.id === 'B' && state.mode === 'compound') ? (-Math.PI * 0.72) : (-Math.PI * 0.28);
+      const arcSpan = isCW ? -0.72 : +0.72;
+      const pts2d = [];
+      const segs = 12;
+      for (let i = 0; i <= segs; i++) {
+        const a = arcBase + (arcSpan * i) / segs;
+        const pt = projectPoint(vp, [
+          g.x + arcR * Math.cos(a),
+          g.y + arcR * Math.sin(a),
+          g.zPos + GEAR_THICKNESS * 0.56
+        ], width, height);
+        if (pt) pts2d.push(pt);
+      }
+      if (pts2d.length >= 2) {
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(pts2d[0].x, pts2d[0].y);
+        for (let i = 1; i < pts2d.length; i++) octx.lineTo(pts2d[i].x, pts2d[i].y);
+        octx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        octx.lineWidth = compact ? 3.8 : 4.5;
+        octx.lineCap = 'round';
+        octx.stroke();
+
+        octx.strokeStyle = g.color.hex;
+        octx.lineWidth = compact ? 2.1 : 2.5;
+        octx.stroke();
+
+        // Arrowhead
+        const last = pts2d[pts2d.length - 1];
+        const prev = pts2d[pts2d.length - 2];
+        const adx = last.x - prev.x, ady = last.y - prev.y;
+        const alen = Math.hypot(adx, ady) || 1;
+        const aux = adx / alen, auy = ady / alen;
+        const ah = compact ? 6 : 7.5;
+        octx.beginPath();
+        octx.moveTo(last.x + aux * 2, last.y + auy * 2);
+        octx.lineTo(last.x - aux * ah - auy * (ah * 0.58), last.y - auy * ah + aux * (ah * 0.58));
+        octx.lineTo(last.x - aux * ah + auy * (ah * 0.58), last.y - auy * ah - aux * (ah * 0.58));
+        octx.closePath();
+        octx.fillStyle = g.color.hex;
+        octx.fill();
+        octx.restore();
+      }
+    }
+
+    // 3. Meshing Contact Pulse Rings
+    for (const mp of currentLayout.meshPoints) {
+      const p = projectPoint(vp, [mp.x, mp.y, mp.z + GEAR_THICKNESS * 0.52], width, height);
+      if (p) {
+        octx.save();
+        octx.beginPath();
+        octx.arc(p.x, p.y, compact ? 7 : 9, 0, Math.PI * 2);
+        octx.strokeStyle = 'rgba(180, 68, 26, 0.82)';
+        octx.lineWidth = 2;
+        octx.setLineDash([3, 2]);
+        octx.stroke();
+        octx.restore();
+      }
+    }
+
+    // 4. Coaxial Shaft Callout (Mode 2)
+    if (currentLayout.coaxShaft) {
+      const cs = currentLayout.coaxShaft;
+      const pShaft = projectPoint(vp, [cs.x, cs.y - 1.2, 0], width, height);
+      const pLabel = projectPoint(vp, [cs.x - 4.5, -Math.max(currentLayout.gears[2].r, 11) - 10.5, +LAYER_Z_OFFSET + 3.5], width, height);
+      if (pShaft && pLabel) {
+        const lx = Math.max(88, Math.min(width - 88, pLabel.x));
+        const ly = Math.max(54, Math.min(height - 38, pLabel.y));
+        octx.save();
+        octx.beginPath();
+        octx.moveTo(pShaft.x, pShaft.y);
+        octx.lineTo(lx, ly - 10);
+        octx.strokeStyle = '#B4441A';
+        octx.lineWidth = 1.6;
+        octx.setLineDash([4, 3]);
+        octx.stroke();
+        octx.beginPath();
+        octx.arc(pShaft.x, pShaft.y, 3.5, 0, Math.PI * 2);
+        octx.fillStyle = '#B4441A';
+        octx.fill();
+        octx.restore();
+        drawBadge(octx, lx, ly, 'B / C 公共转轴（同轴叠接）', '#FDF0EB', '#B4441A', '#B4441A', compact ? 11 : 12.5);
+      }
+    }
+
+    // 5. Crisp Non-Overlapping Gear Labels
+    for (const g of currentLayout.gears) {
+      let anchor;
+      if (state.mode === 'single') {
+        if (g.id === 'A') {
+          anchor = [g.x - g.r * 0.35, g.y + g.r + 5.6, g.zPos + GEAR_THICKNESS * 0.5];
+        } else {
+          anchor = [g.x + g.r * 0.56, g.y + g.r + 5.2, g.zPos + GEAR_THICKNESS * 0.5];
+        }
+      } else {
+        if (g.id === 'A') {
+          anchor = [g.x - g.r * 0.16, g.y + g.r + 6.4, g.zPos + GEAR_THICKNESS * 0.5];
+        } else if (g.id === 'B') {
+          anchor = [g.x - g.r * 0.20, g.y + g.r + 5.8, g.zPos + GEAR_THICKNESS * 0.5];
+        } else if (g.id === 'C') {
+          anchor = [g.x + g.r * 0.42, g.y + g.r + 6.8, g.zPos + GEAR_THICKNESS * 0.6];
+        } else {
+          anchor = [g.x + g.r * 0.15, g.y + g.r + 6.0, g.zPos + GEAR_THICKNESS * 0.5];
+        }
+      }
+      const p = projectPoint(vp, anchor, width, height);
+      if (p) {
+        const clampedX = Math.max(66, Math.min(width - 66, p.x));
+        const clampedY = Math.max(54, Math.min(height - 46, p.y));
+        const dirSym = kin[g.id].cw ? '↻' : '↺';
+        const txt = `${g.id} ${g.role} · ${g.z}齿 ${dirSym}`;
+        drawBadge(octx, clampedX, clampedY, txt, g.color.hex, '#FFFFFF', 'rgba(255,255,255,0.9)', badgeFont);
+      }
+    }
+
+    octx.restore();
+  }
+
+  // =========================================================================
+  // 7. Canvas2D 3D Fallback Renderer (only used if WebGL is unavailable)
+  // =========================================================================
+  function renderCanvas2DFallback(vp, width, height, kin) {
+    const ctx = glCanvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (glCanvas.width !== Math.round(width * dpr) || glCanvas.height !== Math.round(height * dpr)) {
+      glCanvas.width = Math.round(width * dpr);
+      glCanvas.height = Math.round(height * dpr);
+    }
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    // Sort gears back-to-front by projected center depth
+    const sorted = currentLayout.gears.map(g => {
+      const p = projectPoint(vp, [g.x, g.y, g.zPos], width, height);
+      return { g, depth: p ? p.depth : 0 };
+    }).sort((a, b) => b.depth - a.depth);
+
+    for (const { g } of sorted) {
+      const cache = meshCache[g.id];
+      if (!cache || !cache.profile) continue;
+      const angle = g.theta0 + kin[g.id].angleDelta;
+      const ca = Math.cos(angle), sa = Math.sin(angle);
+      const pts = cache.profile.pts;
+      const halfT = GEAR_THICKNESS * 0.5;
+
+      // Extruded slices for solid 3D look in Canvas2D fallback
+      const slices = [-halfT, 0, halfT];
+      slices.forEach((dz, sIdx) => {
+        ctx.beginPath();
+        for (let i = 0; i < pts.length; i++) {
+          const lx = pts[i].r * Math.cos(pts[i].a);
+          const ly = pts[i].r * Math.sin(pts[i].a);
+          const wx = g.x + lx * ca - ly * sa;
+          const wy = g.y + lx * sa + ly * ca;
+          const pr = projectPoint(vp, [wx, wy, g.zPos + dz], width, height);
+          if (!pr) continue;
+          if (i === 0) ctx.moveTo(pr.x, pr.y);
+          else ctx.lineTo(pr.x, pr.y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = sIdx === 2 ? g.color.hex : '#334E68';
+        ctx.fill();
+        if (sIdx === 2) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      });
+
+      // Red calibration tooth highlight on front face
+      ctx.beginPath();
+      const cPt = projectPoint(vp, [g.x, g.y, g.zPos + halfT], width, height);
+      if (cPt) {
+        const rTip = g.r + 0.88 * MODULE;
+        const pTip = projectPoint(vp, [g.x + rTip * ca, g.y + rTip * sa, g.zPos + halfT], width, height);
+        if (pTip) {
+          ctx.moveTo(cPt.x, cPt.y);
+          ctx.lineTo(pTip.x, pTip.y);
+          ctx.strokeStyle = COLORS.red.hex;
+          ctx.lineWidth = 5;
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 8. Main Render Frame
+  // =========================================================================
+  function renderScene() {
+    const wrap = document.getElementById('stageWrap');
+    const width = wrap.clientWidth;
+    const height = wrap.clientHeight;
+    if (width <= 0 || height <= 0) return;
+
+    const kin = computeKinematics();
+    const { vp, eye } = getCameraMatrices(width, height);
+
+    if (state.useWebGL && gl) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pw = Math.round(width * dpr);
+      const ph = Math.round(height * dpr);
+      if (glCanvas.width !== pw || glCanvas.height !== ph) {
+        glCanvas.width = pw;
+        glCanvas.height = ph;
+      }
+
+      gl.viewport(0, 0, pw, ph);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(glProg);
+      gl.uniformMatrix4fv(glLocs.uVP, false, vp);
+      gl.uniform3f(glLocs.uCamPos, eye[0], eye[1], eye[2]);
+
+      // 1. Subtle 3D Studio Floor Grid
+      if (staticMeshes.floorGrid) {
+        gl.disable(gl.CULL_FACE);
+        drawGpuMesh(staticMeshes.floorGrid, mat4Identity());
+        gl.enable(gl.CULL_FACE);
+      }
+
+      // 2. Gears + Axle Pins
+      for (const g of currentLayout.gears) {
+        const angle = g.theta0 + kin[g.id].angleDelta;
+        const model = mat4TranslateRotZ(g.x, g.y, g.zPos, angle);
+        drawGpuMesh(meshCache[g.id], model);
+
+        // Individual axle pin for non-coaxial gears
+        if (!(state.mode === 'compound' && (g.id === 'B' || g.id === 'C'))) {
+          if (staticMeshes.axlePin) {
+            drawGpuMesh(staticMeshes.axlePin, model);
+          }
+        }
+      }
+
+      // 3. Shared Coaxial Shaft connecting B & C (rotates in lockstep with B & C!)
+      if (currentLayout.coaxShaft && staticMeshes.coaxShaft) {
+        const gearB = currentLayout.gears[1];
+        const angleBC = gearB.theta0 + kin.B.angleDelta;
+        const shaftModel = mat4TranslateRotZ(gearB.x, gearB.y, 0, angleBC);
+        drawGpuMesh(staticMeshes.coaxShaft, shaftModel);
+      }
+    } else {
+      renderCanvas2DFallback(vp, width, height, kin);
+    }
+
+    drawOverlay(vp, width, height, kin);
+    updateLiveNumbers(kin);
+  }
+
+  // =========================================================================
+  // 9. DOM Panels: Real-Time Data, Equality Card & Teeth Sliders
+  // =========================================================================
+  const domRefs = {
+    cards: {},
+    eqLinks: {}
+  };
+
+  function formatTeeth(v) {
+    const rounded = Math.round(v * 10) / 10;
+    return Number.isInteger(rounded) ? `${rounded}.0` : rounded.toFixed(1);
+  }
+
+  function formatTurns(v) {
+    return (Math.round(v * 100) / 100).toFixed(2);
+  }
+
+  function formatRpm(v) {
+    const r = Math.round(v * 10) / 10;
+    return Number.isInteger(r) ? `${r}` : r.toFixed(1);
+  }
+
+  function buildDataPanel() {
+    const container = document.getElementById('gearCards');
+    container.innerHTML = '';
+    domRefs.cards = {};
+    domRefs.eqLinks = {};
+
+    const t = state.teeth[state.mode];
+    const items = currentLayout.gears;
+
+    items.forEach((g, idx) => {
+      const card = document.createElement('div');
+      card.className = 'gear-card';
+      card.style.borderLeftColor = g.color.hex;
+
+      const isCw = (g.dir < 0);
+      const teethHighlight = true;
+      const turnsHighlight = (state.mode === 'compound' && (g.id === 'B' || g.id === 'C'));
+
+      card.innerHTML = `
+        <div class="gear-card-top">
+          <div class="gear-name-wrap">
+            <span class="gear-tag" style="background:${g.color.hex}">${g.id}</span>
+            <span class="gear-title">${g.role}</span>
+            <span class="gear-teeth-chip" id="chip-z-${g.id}">${g.z} 齿</span>
+          </div>
+          <span class="dir-badge ${isCw ? 'dir-cw' : 'dir-ccw'}">${isCw ? '↻ 顺时针' : '↺ 逆时针'}</span>
+        </div>
+        <div class="gear-metrics">
+          <div class="metric-box ${teethHighlight ? 'highlight-teeth' : ''}">
+            <div class="metric-label">已转过总齿数</div>
+            <div class="metric-val"><span id="val-teeth-${g.id}">0.0</span><small>齿</small></div>
+          </div>
+          <div class="metric-box ${turnsHighlight ? 'highlight-turns' : ''}">
+            <div class="metric-label">已转圈数</div>
+            <div class="metric-val"><span id="val-turns-${g.id}">0.00</span><small>圈</small></div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">当前转速</div>
+            <div class="metric-val"><span id="val-rpm-${g.id}">0</span><small>圈/分</small></div>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+
+      domRefs.cards[g.id] = {
+        teeth: card.querySelector(`#val-teeth-${g.id}`),
+        turns: card.querySelector(`#val-turns-${g.id}`),
+        rpm:   card.querySelector(`#val-rpm-${g.id}`),
+        chipZ: card.querySelector(`#chip-z-${g.id}`)
+      };
+
+      // Insert live equality link between pairs
+      if (state.mode === 'single' && idx === 0) {
+        const eq = document.createElement('div');
+        eq.className = 'eq-link mesh';
+        eq.innerHTML = `<span>⇄ A、B 啮合：转过总齿数始终相等</span><span class="eq-link-val" id="eq-AB">0.0 = 0.0 齿</span>`;
+        container.appendChild(eq);
+        domRefs.eqLinks.AB = eq.querySelector('#eq-AB');
+      } else if (state.mode === 'compound') {
+        if (idx === 0) {
+          const eq = document.createElement('div');
+          eq.className = 'eq-link mesh';
+          eq.innerHTML = `<span>⇄ A—B 啮合：总齿数始终相等</span><span class="eq-link-val" id="eq-AB">0.0 = 0.0 齿</span>`;
+          container.appendChild(eq);
+          domRefs.eqLinks.AB = eq.querySelector('#eq-AB');
+        } else if (idx === 1) {
+          const eq = document.createElement('div');
+          eq.className = 'eq-link coax';
+          eq.innerHTML = `<span>⇵ B/C 同轴：圈数与转速始终相等</span><span class="eq-link-val" id="eq-BC">0.00 = 0.00 圈</span>`;
+          container.appendChild(eq);
+          domRefs.eqLinks.BC = eq.querySelector('#eq-BC');
+        } else if (idx === 2) {
+          const eq = document.createElement('div');
+          eq.className = 'eq-link mesh';
+          eq.innerHTML = `<span>⇄ C—D 啮合：总齿数始终相等</span><span class="eq-link-val" id="eq-CD">0.0 = 0.0 齿</span>`;
+          container.appendChild(eq);
+          domRefs.eqLinks.CD = eq.querySelector('#eq-CD');
+        }
+      }
+    });
+
+    updateRatioAndMathCard();
+  }
+
+  function updateRatioAndMathCard() {
+    const t = state.teeth[state.mode];
+    const ratioBadge = document.getElementById('ratioBadge');
+    const mathBody = document.getElementById('mathCardBody');
+
+    if (state.mode === 'single') {
+      const g = gcd(t.B, t.A);
+      const num = t.B / g, den = t.A / g;
+      ratioBadge.textContent = `A : B 转速比 = ${num} : ${den}`;
+      mathBody.innerHTML = `
+        <div class="law-item">
+          <div class="law-label">核心关系：啮合两轮转过总齿数相等</div>
+          <div class="law-formula">齿数 × 转过圈数 = 总齿数<br>${t.A} × n<sub>A</sub> = ${t.B} × n<sub>B</sub></div>
+          <div class="law-sub">转向相反；转速（圈数）与齿数成反比：n<sub>A</sub> : n<sub>B</sub> = ${t.B} : ${t.A} = ${num} : ${den}。</div>
+        </div>
+        <div class="law-item accent">
+          <div class="law-label">分式关系联想</div>
+          <div class="law-formula">n<sub>B</sub> = (${t.A} / ${t.B}) · n<sub>A</sub> = (${den} / ${num}) · n<sub>A</sub></div>
+          <div class="law-sub">当 A 转 1 圈（${t.A} 齿）时，B 转过 ${t.A} 齿，即 ${(t.A / t.B).toFixed(2)} 圈。</div>
+        </div>
+      `;
+    } else {
+      const num = t.B * t.D;
+      const den = t.A * t.C;
+      const g = gcd(num, den);
+      const rA = num / g, rD = den / g;
+      ratioBadge.textContent = `A : D 转速比 = ${rA} : ${rD}`;
+
+      const tCPerTurnA = (t.A / t.B) * t.C;
+      const nDPerTurnA = tCPerTurnA / t.D;
+      mathBody.innerHTML = `
+        <div class="law-item">
+          <div class="law-label">1. 啮合传动（总齿数相等，转向相反）</div>
+          <div class="law-formula">A—B 啮合：z<sub>A</sub>·n<sub>A</sub> = z<sub>B</sub>·n<sub>B</sub></div>
+          <div class="law-sub">当前参数：${t.A}n<sub>A</sub> = ${t.B}n<sub>B</sub></div>
+          <div class="law-formula" style="margin-top:3px">C—D 啮合：z<sub>C</sub>·n<sub>C</sub> = z<sub>D</sub>·n<sub>D</sub></div>
+          <div class="law-sub">当前参数：${t.C}n<sub>C</sub> = ${t.D}n<sub>D</sub></div>
+        </div>
+        <div class="law-item accent">
+          <div class="law-label">2. 同轴叠接（转速与圈数始终相等）</div>
+          <div class="law-formula">B / C 同轴：n<sub>B</sub> = n<sub>C</sub>（同向同步转动）</div>
+          <div class="law-sub">同轴桥梁把两级啮合串联为复合轮系！</div>
+        </div>
+        <div class="law-item">
+          <div class="law-label">3. 复合轮系总传动比</div>
+          <div class="law-formula">n<sub>D</sub> = n<sub>A</sub> × (${t.A}/${t.B}) × (${t.C}/${t.D}) = (${rD}/${rA}) · n<sub>A</sub></div>
+          <div class="law-sub">A 转 1 圈时：A、B 各转 ${t.A} 齿；B、C 各转 ${(t.A/t.B).toFixed(2)} 圈；C、D 各转 ${formatTeeth(tCPerTurnA)} 齿，D 转 ${nDPerTurnA.toFixed(2)} 圈。</div>
+        </div>
+      `;
+    }
+  }
+
+  function updateLiveNumbers(kin) {
+    for (const id of Object.keys(domRefs.cards)) {
+      const k = kin[id];
+      const r = domRefs.cards[id];
+      if (!k || !r) continue;
+      r.teeth.textContent = formatTeeth(k.teeth);
+      r.turns.textContent = formatTurns(k.turns);
+      r.rpm.textContent = formatRpm(k.rpm);
+    }
+
+    if (domRefs.eqLinks.AB) {
+      domRefs.eqLinks.AB.textContent = `${formatTeeth(kin.A.teeth)} = ${formatTeeth(kin.B.teeth)} 齿`;
+    }
+    if (domRefs.eqLinks.BC && kin.C) {
+      domRefs.eqLinks.BC.textContent = `${formatTurns(kin.B.turns)} = ${formatTurns(kin.C.turns)} 圈`;
+    }
+    if (domRefs.eqLinks.CD && kin.C && kin.D) {
+      domRefs.eqLinks.CD.textContent = `${formatTeeth(kin.C.teeth)} = ${formatTeeth(kin.D.teeth)} 齿`;
+    }
+  }
+
+  function buildTeethControls() {
+    const grid = document.getElementById('teethGrid');
+    grid.innerHTML = '';
+    const bounds = TEETH_BOUNDS[state.mode];
+    const current = state.teeth[state.mode];
+
+    for (const id of Object.keys(bounds)) {
+      const b = bounds[id];
+      const val = current[id];
+      const col = COLORS[id].hex;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'tooth-ctrl';
+      wrap.innerHTML = `
+        <div class="tooth-ctrl-top">
+          <span class="tooth-ctrl-name"><i class="tooth-dot" style="background:${col}"></i>${b.label}</span>
+          <div class="tooth-stepper">
+            <button type="button" class="step-mini" data-gear="${id}" data-delta="-1">−</button>
+            <span class="tooth-num" id="num-${id}">${val}齿</span>
+            <button type="button" class="step-mini" data-gear="${id}" data-delta="1">+</button>
+          </div>
+        </div>
+        <input type="range" id="range-${id}" min="${b.min}" max="${b.max}" step="1" value="${val}" />
+      `;
+      grid.appendChild(wrap);
+
+      const slider = wrap.querySelector(`#range-${id}`);
+      const numEl = wrap.querySelector(`#num-${id}`);
+
+      const applyVal = (nextVal) => {
+        const clamped = Math.max(b.min, Math.min(b.max, Math.round(nextVal)));
+        if (current[id] === clamped) return;
+        current[id] = clamped;
+        slider.value = clamped;
+        numEl.textContent = `${clamped}齿`;
+        if (domRefs.cards[id]) domRefs.cards[id].chipZ.textContent = `${clamped} 齿`;
+        rebuildSceneMeshes();
+        updateRatioAndMathCard();
+        updateSpeedDisplay();
+        renderScene();
+      };
+
+      slider.addEventListener('input', () => applyVal(Number(slider.value)));
+      wrap.querySelectorAll('.step-mini').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyVal(current[id] + Number(btn.dataset.delta));
+        });
+      });
+    }
+  }
+
+  // =========================================================================
+  // 10. UI Interactions (Mode, View, Drag Orbit, Zoom, Step, Reset)
+  // =========================================================================
+  function setMode(mode) {
+    if (mode !== 'single' && mode !== 'compound') return;
+    state.mode = mode;
+    state.teethTurnedA = 0;
+    state.stepAnim = null;
+
+    document.getElementById('btnMode1').classList.toggle('active', mode === 'single');
+    document.getElementById('btnMode2').classList.toggle('active', mode === 'compound');
+
+    applyViewPreset(state.activePreset, true);
+    rebuildSceneMeshes();
+    buildDataPanel();
+    buildTeethControls();
+    renderScene();
+  }
+
+  function applyViewPreset(preset, instant = false) {
+    const p = VIEW_PRESETS[state.mode][preset] || VIEW_PRESETS[state.mode]['3d'];
+    state.activePreset = preset;
+    state.camTarget = { ...p };
+    if (instant) state.cam = { ...p };
+
+    document.getElementById('view3D').classList.toggle('active', preset === '3d');
+    document.getElementById('viewFront').classList.toggle('active', preset === 'front');
+    document.getElementById('viewSide').classList.toggle('active', preset === 'side');
+  }
+
+  function updatePlayButton() {
+    const btn = document.getElementById('btnPlay');
+    btn.textContent = state.playing ? '⏸ 暂停演示' : '▶ 开始转动';
+  }
+
+  function triggerStepTeeth(deltaTeeth, durationMs) {
+    state.playing = false;
+    updatePlayButton();
+    const base = state.stepAnim ? state.stepAnim.targetVal : state.teethTurnedA;
+    // Snap cleanly to integer teeth so repeated +1 tooth clicks stay exact
+    const target = Math.round((base + deltaTeeth) * 1000) / 1000;
+    state.stepAnim = {
+      startVal: state.teethTurnedA,
+      targetVal: target,
+      startTime: performance.now(),
+      duration: durationMs
+    };
+  }
+
+  function setMathCardVisible(show) {
+    state.showMath = show;
+    document.getElementById('mathCard').classList.toggle('hidden', !show);
+    const btn = document.getElementById('btnToggleMath');
+    btn.classList.toggle('active', show);
+    btn.querySelector('span').textContent = show ? '隐藏核心等量关系' : '显示核心等量关系';
+  }
+
+  function updateSpeedDisplay() {
+    const zA = state.teeth[state.mode].A;
+    const teethPerSec = (state.driverRpm * zA) / 60;
+    document.getElementById('speedValue').textContent = `${state.driverRpm} 圈/分 (${teethPerSec.toFixed(1)}齿/秒)`;
+  }
+
+  function bindEvents() {
+    document.getElementById('btnMode1').addEventListener('click', () => { setMode('single'); updateSpeedDisplay(); });
+    document.getElementById('btnMode2').addEventListener('click', () => { setMode('compound'); updateSpeedDisplay(); });
+
+    document.getElementById('view3D').addEventListener('click', () => applyViewPreset('3d'));
+    document.getElementById('viewFront').addEventListener('click', () => applyViewPreset('front'));
+    document.getElementById('viewSide').addEventListener('click', () => applyViewPreset('side'));
+
+    document.getElementById('btnZoomIn').addEventListener('click', () => {
+      state.camTarget.zoom = Math.min(2.4, state.camTarget.zoom * 1.15);
+    });
+    document.getElementById('btnZoomOut').addEventListener('click', () => {
+      state.camTarget.zoom = Math.max(0.55, state.camTarget.zoom / 1.15);
+    });
+
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      state.stepAnim = null;
+      state.playing = !state.playing;
+      updatePlayButton();
+    });
+
+    document.getElementById('btnStepTooth').addEventListener('click', () => {
+      triggerStepTeeth(1, 320);
+    });
+
+    document.getElementById('btnStepTurn').addEventListener('click', () => {
+      const zA = state.teeth[state.mode].A;
+      triggerStepTeeth(zA, 1100);
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.stepAnim = null;
+      state.teethTurnedA = 0;
+      renderScene();
+    });
+
+    document.getElementById('btnResetTeeth').addEventListener('click', () => {
+      state.teeth[state.mode] = { ...MODE_DEFAULTS[state.mode] };
+      rebuildSceneMeshes();
+      buildDataPanel();
+      buildTeethControls();
+      updateSpeedDisplay();
+      renderScene();
+    });
+
+    const speedSlider = document.getElementById('speedSlider');
+    speedSlider.addEventListener('input', () => {
+      state.driverRpm = Number(speedSlider.value);
+      updateSpeedDisplay();
+    });
+
+    document.getElementById('btnToggleMath').addEventListener('click', () => setMathCardVisible(!state.showMath));
+    document.getElementById('btnCloseMath').addEventListener('click', () => setMathCardVisible(false));
+
+    // Orbit Drag & Wheel Zoom on 3D Stage
+    const stageWrap = document.getElementById('stageWrap');
+    let dragging = false;
+    let lastX = 0, lastY = 0;
+
+    stageWrap.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.view-toolbar') || e.target.closest('.math-card')) return;
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      stageWrap.setPointerCapture(e.pointerId);
+      // Clear preset highlight when orbiting freely
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+    });
+
+    stageWrap.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      state.camTarget.yaw -= dx * 0.0085;
+      state.camTarget.pitch = Math.max(-1.25, Math.min(1.25, state.camTarget.pitch + dy * 0.0085));
+      state.cam.yaw = state.camTarget.yaw;
+      state.cam.pitch = state.camTarget.pitch;
+    });
+
+    const stopDrag = () => { dragging = false; };
+    stageWrap.addEventListener('pointerup', stopDrag);
+    stageWrap.addEventListener('pointercancel', stopDrag);
+
+    stageWrap.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.09 : 1 / 1.09;
+      state.camTarget.zoom = Math.max(0.55, Math.min(2.4, state.camTarget.zoom * factor));
+    }, { passive: false });
+
+    // Keyboard shortcut: Space to Play/Pause
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
+        e.preventDefault();
+        state.stepAnim = null;
+        state.playing = !state.playing;
+        updatePlayButton();
+      }
+    });
+
+    window.addEventListener('resize', () => renderScene());
+  }
+
+  // =========================================================================
+  // 11. Animation Loop
+  // =========================================================================
+  let lastTs = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+    lastTs = now;
+
+    // Smooth camera interpolation toward target
+    const lerp = Math.min(1, dt * 11);
+    state.cam.yaw += (state.camTarget.yaw - state.cam.yaw) * lerp;
+    state.cam.pitch += (state.camTarget.pitch - state.cam.pitch) * lerp;
+    state.cam.zoom += (state.camTarget.zoom - state.cam.zoom) * lerp;
+
+    if (state.stepAnim) {
+      const elapsed = now - state.stepAnim.startTime;
+      const p = Math.min(1, elapsed / state.stepAnim.duration);
+      // Cubic ease-out
+      const ease = 1 - Math.pow(1 - p, 3);
+      state.teethTurnedA = state.stepAnim.startVal + (state.stepAnim.targetVal - state.stepAnim.startVal) * ease;
+      if (p >= 1) {
+        state.teethTurnedA = state.stepAnim.targetVal;
+        state.stepAnim = null;
+      }
+    } else if (state.playing) {
+      const zA = state.teeth[state.mode].A;
+      const teethPerSec = (state.driverRpm * zA) / 60;
+      state.teethTurnedA += teethPerSec * dt;
+    }
+
+    renderScene();
+    requestAnimationFrame(tick);
+  }
+
+  // =========================================================================
+  // 12. Deterministic Inspection / Verification API
+  // =========================================================================
+  window.__gearDemo = {
+    getState() {
+      const kin = computeKinematics();
+      return {
+        mode: state.mode,
+        useWebGL: state.useWebGL,
+        teeth: { ...state.teeth[state.mode] },
+        playing: state.playing,
+        driverRpm: state.driverRpm,
+        teethTurnedA: state.teethTurnedA,
+        cam: { ...state.cam },
+        showMath: state.showMath,
+        kinematics: kin,
+        layout: currentLayout.gears.map(g => ({
+          id: g.id, z: g.z, r: g.r, x: g.x, y: g.y, zPos: g.zPos, theta0: g.theta0
+        }))
+      };
+    },
+    setMode(m) { setMode(m); updateSpeedDisplay(); },
+    setPlaying(p) { state.playing = !!p; state.stepAnim = null; updatePlayButton(); renderScene(); },
+    setPlayButtonLabel(isRunning) { document.getElementById('btnPlay').textContent = isRunning ? '⏸ 暂停演示' : '▶ 开始转动'; },
+    setTeethTurnedA(val) { state.stepAnim = null; state.teethTurnedA = val; renderScene(); },
+    setCamera(yaw, pitch, zoom) {
+      state.cam = { yaw, pitch, zoom };
+      state.camTarget = { yaw, pitch, zoom };
+      renderScene();
+    },
+    setPreset(p) { applyViewPreset(p, true); renderScene(); },
+    setMathVisible(v) { setMathCardVisible(v); renderScene(); },
+    setTeeth(map) {
+      Object.assign(state.teeth[state.mode], map);
+      rebuildSceneMeshes();
+      buildDataPanel();
+      buildTeethControls();
+      updateSpeedDisplay();
+      renderScene();
+    },
+    render() { renderScene(); }
+  };
+
+  // =========================================================================
+  // 13. Bootstrap
+  // =========================================================================
+  initWebGL();
+  bindEvents();
+  setMode(state.mode);
+  setMathCardVisible(state.showMath);
+  updatePlayButton();
+  updateSpeedDisplay();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图形运动中的分式方程 · 3D交互演示</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#F8FAFC;color:#1E293B;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.wrap{max-width:760px;width:100%}
+h1{font-size:26px;color:#1F4E79;text-align:center;margin-bottom:8px}
+p.sub{text-align:center;color:#64748B;margin-bottom:28px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+a.card{display:block;background:#fff;border:1.5px solid #CBD5E1;border-radius:14px;padding:24px;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+a.card:hover{transform:translateY(-3px);border-color:#1F4E79;box-shadow:0 10px 24px rgba(31,78,121,.1)}
+.tag{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;margin-bottom:12px}
+.t1{background:#B4441A}.t2{background:#1F4E79}
+h2{font-size:19px;margin-bottom:8px;color:#0F172A}
+p.desc{font-size:14px;line-height:1.6;color:#475569}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>从解决问题到问题提出——以分式方程的应用为例</h1>
+  <p class="sub">课堂 3D 交互演示网页导航</p>
+  <div class="grid">
+    <a class="card" href="./conveyor.html">
+      <span class="tag t1">情境① · 图形平移</span>
+      <h2>快递箱过扫码区 3D 交互演示</h2>
+      <p class="desc">支持 3D 实景与 2D 平面抽象一键切换、对应点平移距离动态标尺、重叠部分长方形高亮及 6 个特殊位置定位。</p>
+    </a>
+    <a class="card" href="./gears.html">
+      <span class="tag t2">情境② · 图形旋转</span>
+      <h2>齿轮传动 3D 交互演示</h2>
+      <p class="desc">支持单级两齿轮啮合与四齿轮同轴复合轮系切换、360° 拖拽缩放、齿数调节、单步推进及总齿数/圈数/转速实时比对。</p>
+    </a>
+  </div>
+</div>
+</body>
+</html>

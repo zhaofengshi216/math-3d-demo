@@ -1,0 +1,3514 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>快递箱过扫码区 3D 交互演示 · 图形平移与分式方程应用</title>
+<style>
+  :root {
+    --primary: #1F4E79;
+    --primary-light: #2E6DA4;
+    --primary-soft: #EBF3FA;
+    --accent: #B4441A;
+    --accent-bright: #D64920;
+    --accent-soft: #FDF0EB;
+    --forest: #375623;
+    --forest-light: #4D7A32;
+    --forest-soft: #EEF5EA;
+    --overlap: #EA580C;
+    --overlap-soft: #FFF4EC;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --border: #D9E2EC;
+    --text: #102A43;
+    --text-muted: #486581;
+    --shadow-sm: 0 2px 8px rgba(16, 42, 67, 0.06);
+    --shadow-md: 0 6px 20px rgba(16, 42, 67, 0.11);
+    --radius: 12px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  .app {
+    display: flex;
+    flex-direction: column;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ===== Top Header ===== */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 14px;
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    box-shadow: var(--shadow-sm);
+    z-index: 20;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+
+  .brand-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(31, 78, 121, 0.25);
+  }
+
+  .brand-text h1 {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--primary);
+    letter-spacing: 0.3px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .brand-text p {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  .mode-tabs {
+    display: flex;
+    align-items: center;
+    background: #EDF2F7;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+    border: 1px solid var(--border);
+    min-width: 0;
+  }
+
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .mode-btn:hover {
+    color: var(--primary);
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  .mode-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 2px 7px rgba(31, 78, 121, 0.28);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .dim-switch {
+    display: inline-flex;
+    align-items: center;
+    background: var(--primary-soft);
+    border: 1.5px solid var(--primary);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+
+  .dim-btn {
+    border: none;
+    background: transparent;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 800;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .dim-btn.active {
+    background: var(--primary);
+    color: #FFFFFF;
+    box-shadow: 0 1px 4px rgba(31, 78, 121, 0.25);
+  }
+
+  /* ===== Main Workspace ===== */
+  .main {
+    flex: 1 1 auto;
+    display: flex;
+    min-height: 0;
+    gap: 10px;
+    padding: 8px 12px 7px;
+    overflow: hidden;
+  }
+
+  /* 3D / 2D Stage */
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    background: radial-gradient(circle at 48% 42%, #FFFFFF 0%, #F4F7FB 64%, #E7EEF6 100%);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    cursor: grab;
+  }
+
+  .stage-wrap:active {
+    cursor: grabbing;
+  }
+
+  .stage-wrap.mode-2d {
+    cursor: default;
+    background: #FCFDFE;
+  }
+
+  .stage-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  #overlayCanvas {
+    pointer-events: none;
+  }
+
+  /* Floating View Toolbar */
+  .view-toolbar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 255, 255, 0.93);
+    backdrop-filter: blur(6px);
+    padding: 4px 5px;
+    border-radius: 10px;
+    border: 1px solid rgba(217, 226, 236, 0.96);
+    box-shadow: var(--shadow-sm);
+    z-index: 6;
+    transition: opacity 0.18s ease;
+  }
+
+  .view-toolbar.is-2d {
+    display: none;
+  }
+
+  .view-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .view-btn:hover {
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .view-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .view-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--border);
+    margin: 0 2px;
+  }
+
+  .zoom-btn {
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--primary);
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.14s ease;
+  }
+
+  .zoom-btn:hover {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+  }
+
+  /* Renderer Badge (top-right subtle or banner) */
+  .stage-banner {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    max-width: 390px;
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: var(--shadow-md);
+    z-index: 7;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    border: 1.5px solid var(--primary);
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--primary);
+  }
+
+  .stage-banner.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px);
+  }
+
+  .stage-banner.forest {
+    border-color: var(--forest);
+    background: rgba(238, 245, 234, 0.97);
+    color: var(--forest);
+  }
+
+  .stage-banner.accent {
+    border-color: var(--accent);
+    background: rgba(253, 240, 235, 0.97);
+    color: var(--accent);
+  }
+
+  .stage-banner.overlap {
+    border-color: var(--overlap);
+    background: rgba(255, 244, 236, 0.97);
+    color: #C2410C;
+  }
+
+  .banner-btn {
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .banner-btn:hover {
+    background: var(--accent-bright);
+  }
+
+  .stage-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    background: rgba(255, 255, 255, 0.90);
+    border: 1px solid rgba(217, 226, 236, 0.95);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+  }
+
+  .legend-sq {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .renderer-chip {
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    background: rgba(255, 255, 255, 0.86);
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  /* ===== Right Sidebar ===== */
+  .sidebar {
+    flex: 0 0 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel-data {
+    flex: 1 1 auto;
+    overflow: hidden;
+    justify-content: space-between;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 5px;
+    flex-shrink: 0;
+  }
+
+  .panel-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .panel-title::before {
+    content: "";
+    width: 4px;
+    height: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .pos-badge {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 99px;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: rgba(31, 78, 121, 0.22);
+  }
+
+  .pos-badge.overlap {
+    background: var(--overlap-soft);
+    color: #C2410C;
+    border-color: rgba(234, 88, 12, 0.35);
+  }
+
+  .pos-badge.full {
+    background: var(--forest-soft);
+    color: var(--forest);
+    border-color: rgba(55, 86, 35, 0.35);
+  }
+
+  .pos-badge.touch {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(180, 68, 26, 0.30);
+  }
+
+  /* Metrics Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+
+  .kpi-card {
+    background: var(--bg);
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .kpi-card.span-2 {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 9px;
+  }
+
+  .kpi-card.highlight-primary {
+    background: var(--primary-soft);
+    border-color: rgba(31, 78, 121, 0.26);
+  }
+
+  .kpi-card.highlight-overlap {
+    background: var(--overlap-soft);
+    border-color: rgba(234, 88, 12, 0.38);
+  }
+
+  .kpi-card.highlight-forest {
+    background: var(--forest-soft);
+    border-color: rgba(55, 86, 35, 0.34);
+  }
+
+  .kpi-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .kpi-val {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  .kpi-val small {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-left: 2px;
+  }
+
+  .kpi-card.highlight-primary .kpi-val {
+    color: var(--primary);
+  }
+
+  .kpi-card.highlight-overlap .kpi-val {
+    color: #C2410C;
+  }
+
+  .kpi-card.highlight-forest .kpi-val {
+    color: var(--forest);
+  }
+
+  /* Mode-specific Live Summary Strip inside Data Panel */
+  .mode-live-box {
+    background: #F4F7FB;
+    border: 1px solid #D9E2EC;
+    border-left: 4px solid var(--primary);
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.38;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+
+  .mode-live-box.accent-border {
+    border-left-color: var(--accent);
+    background: #FDF7F4;
+  }
+
+  .mode-live-box.forest-border {
+    border-left-color: var(--forest);
+    background: #F4F9F1;
+  }
+
+  .live-box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+
+  .live-box-head.forest {
+    color: var(--forest);
+  }
+
+  .live-box-head.accent {
+    color: var(--accent);
+  }
+
+  .dual-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .dual-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #fff;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    padding: 4px 7px;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dual-tag {
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: #fff;
+    font-size: 10.5px;
+    margin-right: 4px;
+  }
+
+  .dual-tag.t1 { background: var(--primary); }
+  .dual-tag.t2 { background: var(--accent); }
+
+  .phase-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .phase-chip {
+    background: #fff;
+    border: 1px solid #D9E2EC;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .phase-chip.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .phase-chip.active-slow {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .phase-chip.done {
+    border-color: var(--forest);
+    background: var(--forest-soft);
+  }
+
+  .dual-target-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .target-jump {
+    border: 1.5px solid #D9E2EC;
+    background: #fff;
+    border-radius: 7px;
+    padding: 5px 6px;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.14s ease;
+  }
+
+  .target-jump:hover {
+    border-color: var(--overlap);
+    background: var(--overlap-soft);
+  }
+
+  .target-jump.reached {
+    border-color: var(--overlap);
+    background: var(--overlap-soft);
+    box-shadow: 0 1px 5px rgba(234, 88, 12, 0.20);
+  }
+
+  .target-jump strong {
+    display: block;
+    font-size: 11.5px;
+    color: #C2410C;
+  }
+
+  .target-jump span {
+    display: block;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  /* ===== Collapsible Core Quantitative Relations Card (Bottom of Sidebar) ===== */
+  .panel-math {
+    flex: 0 0 auto;
+    padding: 0;
+    overflow: hidden;
+    border-color: rgba(31, 78, 121, 0.35);
+  }
+
+  .math-toggle-header {
+    width: 100%;
+    border: none;
+    background: linear-gradient(90deg, var(--primary-soft) 0%, #F7FAFD 100%);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s ease;
+  }
+
+  .math-toggle-header:hover {
+    background: #DCEBF8;
+  }
+
+  .math-toggle-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .math-toggle-pill {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--primary);
+    padding: 2px 8px;
+    border-radius: 99px;
+  }
+
+  .panel-math.open .math-toggle-pill {
+    background: var(--accent);
+  }
+
+  .math-body {
+    padding: 6px 9px 7px;
+    border-top: 1px solid var(--border);
+    background: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .panel-math.collapsed .math-body {
+    display: none;
+  }
+
+  .law-item {
+    background: var(--bg);
+    border-left: 3.5px solid var(--primary);
+    border-radius: 6px;
+    padding: 4px 7px;
+  }
+
+  .law-item.accent {
+    border-left-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .law-item.forest {
+    border-left-color: var(--forest);
+    background: var(--forest-soft);
+  }
+
+  .law-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 2px;
+  }
+
+  .law-item.accent .law-label { color: var(--accent); }
+  .law-item.forest .law-label { color: var(--forest); }
+
+  .law-formula {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .law-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    line-height: 1.35;
+  }
+
+  /* Pure CSS Fractions (Zero external math fonts) */
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    line-height: 1.05;
+    margin: 0 2px;
+    font-size: 12px;
+  }
+
+  .frac .num {
+    padding: 0 3px 1px;
+    border-bottom: 1.5px solid currentColor;
+  }
+
+  .frac .den {
+    padding: 1px 3px 0;
+  }
+
+  /* ===== Bottom Classroom Control Bar ===== */
+  .controls {
+    flex: 0 0 auto;
+    background: var(--surface);
+    border-top: 2px solid var(--border);
+    padding: 7px 14px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 15;
+  }
+
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: nowrap;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1.5px solid var(--border);
+    background: #FFFFFF;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    min-width: 96px;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
+    color: #fff;
+  }
+
+  .btn-accent {
+    border-color: rgba(180, 68, 26, 0.35);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .btn-accent:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .slider-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 11px;
+    min-width: 0;
+  }
+
+  .slider-box.dist-box {
+    flex: 1 1 auto;
+  }
+
+  .slider-box.speed-box {
+    flex: 0 0 auto;
+  }
+
+  .slider-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .slider-track-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 140px;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    border-radius: 99px;
+    background: #CBD5E1;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--primary);
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(16, 42, 67, 0.35);
+    cursor: pointer;
+  }
+
+  #distSlider::-webkit-slider-thumb {
+    background: var(--accent);
+  }
+
+  .speed-slider {
+    width: 112px !important;
+  }
+
+  .slider-val {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    min-width: 72px;
+    text-align: right;
+  }
+
+  .slider-val.accent {
+    color: var(--accent);
+  }
+
+  .tick-dots {
+    position: relative;
+    height: 6px;
+    margin-top: 2px;
+    pointer-events: none;
+  }
+
+  .tick-dot {
+    position: absolute;
+    top: 1px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #94A3B8;
+    transform: translateX(-50%);
+  }
+
+  .tick-dot.key-overlap {
+    background: var(--overlap);
+    width: 5px;
+    height: 5px;
+    top: 0;
+  }
+
+  .tick-dot.key-full {
+    background: var(--forest);
+    width: 5px;
+    height: 5px;
+    top: 0;
+  }
+
+  /* 6 Special Position Buttons Row */
+  .preset-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .preset-label {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--primary);
+    white-space: nowrap;
+    margin-right: 2px;
+  }
+
+  .preset-btns {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+
+  .preset-btn {
+    border: 1.5px solid var(--border);
+    background: #F8FAFC;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 6px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .preset-btn:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+  }
+
+  .preset-btn.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(31, 78, 121, 0.24);
+  }
+
+  .preset-btn.is-overlap.active {
+    background: var(--overlap);
+    border-color: var(--overlap);
+  }
+
+  .preset-btn.is-full.active {
+    background: var(--forest);
+    border-color: var(--forest);
+  }
+
+  /* Compact breakpoint for 1280x720 and smaller 960x540 preview */
+  @media (max-width: 1120px), (max-height: 620px) {
+    .topbar { padding: 5px 10px; gap: 6px; }
+    .brand-icon { width: 28px; height: 28px; }
+    .brand-text h1 { font-size: 14px; }
+    .brand-text p { display: none; }
+    .mode-btn { font-size: 11px; padding: 4px 7px; }
+    .dim-btn { font-size: 11px; padding: 4px 7px; }
+    .main { padding: 6px 8px 5px; gap: 7px; }
+    .sidebar { flex: 0 0 296px; gap: 5px; }
+    .panel { padding: 7px 8px; }
+    .panel-title { font-size: 12px; }
+    .pos-badge { font-size: 10.5px; padding: 1px 7px; }
+    .kpi-grid { gap: 4px; margin-bottom: 5px; }
+    .kpi-card { padding: 4px 7px; }
+    .kpi-label { font-size: 10px; }
+    .kpi-val { font-size: 15px; }
+    .mode-live-box { padding: 5px 7px; font-size: 11px; }
+    .math-toggle-header { padding: 6px 8px; }
+    .math-toggle-title { font-size: 11.5px; }
+    .controls { padding: 5px 10px 6px; gap: 4px; }
+    .btn { font-size: 11.5px; padding: 4px 8px; }
+    .btn-primary { min-width: 78px; }
+    .slider-box { padding: 4px 8px; gap: 6px; }
+    .slider-label, .slider-val { font-size: 11px; }
+    .slider-val { min-width: 60px; }
+    .speed-slider { width: 82px !important; }
+    .preset-label { font-size: 11px; }
+    .preset-btn { font-size: 10.5px; padding: 4px 3px; }
+    .view-toolbar { top: 7px; left: 7px; padding: 3px 4px; }
+    .view-btn { font-size: 11px; padding: 3px 7px; }
+    .zoom-btn { width: 22px; height: 22px; font-size: 13px; }
+    .stage-hint { font-size: 10px; padding: 3px 7px; bottom: 6px; left: 7px; }
+  }
+
+  /* Optional ?preview=1 clean layout for 960x540 GIF capture */
+  body.preview-mode .panel-math {
+    display: none;
+  }
+  body.preview-mode .sidebar {
+    flex: 0 0 286px;
+  }
+  body.preview-mode .renderer-chip {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5"/>
+          <path d="M12 22V12"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>快递箱过扫码区 3D 交互演示</h1>
+        <p>沪教版（五·四学制）七上数学 · 情境① 图形平移与分式方程的应用</p>
+      </div>
+    </div>
+
+    <div class="mode-tabs" role="tablist" aria-label="教学示范模式切换">
+      <button id="tabFree" class="mode-btn active" type="button" data-mode="free">自由探索</button>
+      <button id="tabDemo1" class="mode-btn" type="button" data-mode="demo1">示范1 · 复位对比(时间相等)</button>
+      <button id="tabDemo2" class="mode-btn" type="button" data-mode="demo2">示范2 · 分段降速(总时间)</button>
+      <button id="tabDemo4" class="mode-btn" type="button" data-mode="demo4">示范4 · 重叠1200 cm²双位置</button>
+    </div>
+
+    <div class="header-actions">
+      <div class="dim-switch" role="group" aria-label="3D实景与2D平面图切换">
+        <button id="btnMode3D" class="dim-btn active" type="button">3D实景</button>
+        <button id="btnMode2D" class="dim-btn" type="button">2D平面图</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main">
+    <!-- 3D / 2D Interactive Stage -->
+    <section class="stage-wrap" id="stageWrap" aria-label="快递箱平移交互视口">
+      <canvas id="glCanvas" class="stage-canvas"></canvas>
+      <canvas id="overlayCanvas" class="stage-canvas"></canvas>
+
+      <div class="view-toolbar" id="viewToolbar">
+        <button class="view-btn active only-3d" id="view3D" type="button">3D 立体视角</button>
+        <button class="view-btn only-3d" id="viewTop" type="button">正俯视图</button>
+        <button class="view-btn only-3d" id="viewSide" type="button">正侧视图</button>
+        <div class="view-divider only-3d"></div>
+        <button class="zoom-btn only-3d" id="btnZoomOut" type="button" title="缩小">−</button>
+        <button class="zoom-btn only-3d" id="btnZoomIn" type="button" title="放大">+</button>
+      </div>
+
+      <div class="stage-banner hidden" id="stageBanner">
+        <span id="stageBannerText"></span>
+        <button class="banner-btn hidden" id="btnBannerAction" type="button">继续</button>
+      </div>
+
+      <div class="stage-hint" id="stageHint">
+        <span class="legend-item"><i class="legend-dot" style="background:#E03120;"></i>红球：对应点追踪</span>
+        <span class="legend-item"><i class="legend-sq" style="background:#2B8AE2;"></i>扫码区甲(60×60cm)</span>
+        <span class="legend-item"><i class="legend-sq" style="background:#EA580C;"></i>重叠长方形</span>
+        <span class="legend-item" id="hintInteract">· 左键拖拽360°旋转 · 滚轮缩放</span>
+      </div>
+
+      <div class="renderer-chip" id="rendererChip">WebGL 3D</div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar">
+      <!-- Real-Time Data Panel -->
+      <section class="panel panel-data" aria-label="实时运动与几何数据">
+        <div>
+          <div class="panel-header">
+            <div class="panel-title">实时数据面板</div>
+            <div class="pos-badge" id="posBadge">初始分离</div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card highlight-primary">
+              <span class="kpi-label">平移距离 s</span>
+              <span class="kpi-val" id="valS">0.0<small>cm</small></span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">当前速度 v</span>
+              <span class="kpi-val" id="valV">50<small>cm/s</small></span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">已用时间 t</span>
+              <span class="kpi-val" id="valT">0.00<small>s</small></span>
+            </div>
+            <div class="kpi-card" id="cardOverlapW">
+              <span class="kpi-label">重叠长方形另一边长</span>
+              <span class="kpi-val" id="valOverlapW">0.0<small>cm</small></span>
+            </div>
+            <div class="kpi-card span-2" id="cardOverlapArea">
+              <div>
+                <div class="kpi-label">重叠部分面积（长 60 cm × 重叠宽）</div>
+                <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="valOverlapFormula">60 × 0.0 = 0 cm²</div>
+              </div>
+              <span class="kpi-val" id="valOverlapArea">0<small>cm²</small></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode-specific Dynamic Teaching Card -->
+        <div class="mode-live-box" id="modeLiveBox"></div>
+      </section>
+
+      <!-- Collapsible Core Quantitative Relations Card (Teacher Ask-Then-Reveal) -->
+      <section class="panel panel-math collapsed" id="panelMath" aria-label="核心数量关系">
+        <button class="math-toggle-header" id="btnToggleMath" type="button" aria-expanded="false">
+          <span class="math-toggle-title">核心数量关系（先问后显）</span>
+          <span class="math-toggle-pill" id="mathTogglePill">点击展开</span>
+        </button>
+        <div class="math-body" id="mathBody"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- Bottom Control Bar -->
+  <footer class="controls">
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <button id="btnPlay" class="btn btn-primary" type="button">▶ 播放演示</button>
+        <button id="btnReset" class="btn btn-accent" type="button">↺ 复位 (s=0)</button>
+      </div>
+
+      <div class="slider-box dist-box">
+        <span class="slider-label" id="distLabel">平移距离 s</span>
+        <div class="slider-track-wrap">
+          <input id="distSlider" type="range" min="0" max="260" step="0.5" value="0" aria-label="平移距离拖动条" />
+          <div class="tick-dots" id="tickDots" aria-hidden="true">
+            <span class="tick-dot" style="left:0%;" title="0 cm"></span>
+            <span class="tick-dot" style="left:38.46%;" title="100 cm"></span>
+            <span class="tick-dot key-overlap" style="left:46.15%;" title="120 cm"></span>
+            <span class="tick-dot key-full" style="left:61.54%;" title="160 cm"></span>
+            <span class="tick-dot key-overlap" style="left:76.92%;" title="200 cm"></span>
+            <span class="tick-dot" style="left:84.62%;" title="220 cm"></span>
+          </div>
+        </div>
+        <span class="slider-val accent" id="distValue">0.0 cm</span>
+      </div>
+
+      <div class="slider-box speed-box">
+        <span class="slider-label" id="speedLabel">平移速度 v</span>
+        <input id="speedSlider" class="speed-slider" type="range" min="20" max="100" step="5" value="50" aria-label="平移速度滑块" />
+        <span class="slider-val" id="speedValue">50 cm/s</span>
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <span class="preset-label">特殊位置一键定位：</span>
+      <div class="preset-btns" id="presetBtns">
+        <button class="preset-btn active" type="button" data-s="0">初始分离(0)</button>
+        <button class="preset-btn" type="button" data-s="100">刚进入(100)</button>
+        <button class="preset-btn is-overlap" type="button" data-s="120">首次重叠1200(120)</button>
+        <button class="preset-btn is-full" type="button" data-s="160">完全重合(160)</button>
+        <button class="preset-btn is-overlap" type="button" data-s="200">二次重叠1200(200)</button>
+        <button class="preset-btn" type="button" data-s="220">恰好离开(220)</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. Exact Mathematical & Geometric Constants (Units: cm, s)
+  // =========================================================================
+  const SIDE = 60;             // Square 甲 & Box 乙 base side length = 60 cm
+  const GAP_INIT = 100;        // Initial gap between adjacent sides = 100 cm
+  const JIA_LEFT = 0;          // Scanner zone 甲 spans x ∈ [0, 60]
+  const JIA_RIGHT = 60;
+  const YI_INIT_LEFT = 160;    // Initial box 乙(初) spans x ∈ [160, 220]
+  const YI_INIT_RIGHT = 220;
+  const MAX_S = 260;           // Max translation distance on slider
+  const BOX_HEIGHT = 44;       // 3D package box height in cm
+  const BELT_MIN_X = -112;     // Conveyor belt left end
+  const BELT_MAX_X = 252;      // Conveyor belt right end
+  const BELT_HALF_Z = 34;      // Belt half-width (square base is ±30 cm)
+  const WORLD_CENTER_X = 68;   // Visual horizontal center of belt
+
+  const SPECIAL_POSITIONS = [
+    { s: 0,   label: '初始分离',     short: '初始分离(0)' },
+    { s: 100, label: '刚进入扫码区', short: '刚进入(100)' },
+    { s: 120, label: '首次重叠1200', short: '首次重叠1200(120)' },
+    { s: 160, label: '完全重合',     short: '完全重合(160)' },
+    { s: 200, label: '二次重叠1200', short: '二次重叠1200(200)' },
+    { s: 220, label: '恰好离开扫码区', short: '恰好离开(220)' }
+  ];
+
+  // Camera presets (yaw in rad, pitch in rad, dist in cm)
+  const VIEW_PRESETS = {
+    '3d':   { yaw: 0.28, pitch: 0.43, zoom: 1.00 },
+    'top':  { yaw: 0.00, pitch: 1.545, zoom: 1.04 },
+    'side': { yaw: 0.00, pitch: 0.06, zoom: 1.02 }
+  };
+
+  // URL flags
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('preview') === '1') {
+    document.body.classList.add('preview-mode');
+  }
+  const forceFallback2D3D = urlParams.get('renderer') === '2d3d';
+
+  // =========================================================================
+  // 2. Application State
+  // =========================================================================
+  const state = {
+    mode: 'free',          // 'free' | 'demo1' | 'demo2' | 'demo4'
+    renderDim: '3d',       // '3d' | '2d'
+    viewPreset: '3d',      // '3d' | 'top' | 'side'
+    playing: false,
+    s: 0,                  // Primary translation distance (cm), 0..260
+    v: 50,                 // Base speed (cm/s), 20..100
+    t: 0,                  // Elapsed time (s)
+    // Demo 1 dual-track state
+    demo1: {
+      t: 0,
+      s1: 0,
+      s2: 0,
+      t1Done: null,
+      t2Done: null,
+      finished: false
+    },
+    // Demo 2 piecewise deceleration state
+    demo2: {
+      phase: 1,            // 1: before entry (v), 2: in/passing scanner (0.8v)
+      t1: 0,
+      t2: 0,
+      finished: false
+    },
+    // Demo 4 dual 1200 cm² positions state
+    demo4: {
+      holdTimer: 0,        // Auto-hold countdown at 120 cm
+      holdTarget: null,    // 120 | 200 | null
+      passed120: false,
+      passed200: false
+    },
+    // Visual animation clock (for infrared laser scanline sweep & pulse)
+    animClock: 0,
+    // Camera orbit parameters (smoothly interpolated toward target)
+    cam: {
+      yaw: VIEW_PRESETS['3d'].yaw,
+      pitch: VIEW_PRESETS['3d'].pitch,
+      zoom: VIEW_PRESETS['3d'].zoom,
+      targetYaw: VIEW_PRESETS['3d'].yaw,
+      targetPitch: VIEW_PRESETS['3d'].pitch,
+      targetZoom: VIEW_PRESETS['3d'].zoom
+    },
+    mathOpen: false,
+    rendererType: 'webgl'
+  };
+
+  // =========================================================================
+  // 3. Exact Geometry Computation Helper
+  // =========================================================================
+  function computeGeometry(s) {
+    const clampedS = Math.max(0, Math.min(MAX_S, s));
+    const yiLeft = YI_INIT_LEFT - clampedS;
+    const yiRight = YI_INIT_RIGHT - clampedS;
+    const overlapLeft = Math.max(JIA_LEFT, yiLeft);
+    const overlapRight = Math.min(JIA_RIGHT, yiRight);
+    const rawOverlapW = Math.max(0, overlapRight - overlapLeft);
+    // Clean tiny floating epsilon
+    const overlapW = rawOverlapW < 1e-6 ? 0 : rawOverlapW;
+    const overlapArea = overlapW * SIDE;
+
+    const eps = 0.25;
+    let statusText = '';
+    let statusClass = '';
+    if (clampedS <= eps) {
+      statusText = '初始分离';
+      statusClass = '';
+    } else if (clampedS < 100 - eps) {
+      statusText = '分离（接近中）';
+      statusClass = '';
+    } else if (Math.abs(clampedS - 100) <= eps) {
+      statusText = '刚进入扫码区';
+      statusClass = 'touch';
+    } else if (Math.abs(clampedS - 120) <= eps) {
+      statusText = '首次重叠 1200 cm²';
+      statusClass = 'overlap';
+    } else if (clampedS < 160 - eps) {
+      statusText = '正在进入（部分重叠）';
+      statusClass = 'overlap';
+    } else if (Math.abs(clampedS - 160) <= eps) {
+      statusText = '完全重合';
+      statusClass = 'full';
+    } else if (Math.abs(clampedS - 200) <= eps) {
+      statusText = '二次重叠 1200 cm²';
+      statusClass = 'overlap';
+    } else if (clampedS < 220 - eps) {
+      statusText = '正在离开（部分重叠）';
+      statusClass = 'overlap';
+    } else if (Math.abs(clampedS - 220) <= eps) {
+      statusText = '恰好离开扫码区';
+      statusClass = 'touch';
+    } else {
+      statusText = '再次分离';
+      statusClass = '';
+    }
+
+    return {
+      s: clampedS,
+      yiLeft,
+      yiRight,
+      overlapLeft,
+      overlapRight,
+      overlapW,
+      overlapArea,
+      statusText,
+      statusClass
+    };
+  }
+
+  function computeDemo2FromS(s, baseV) {
+    const v1 = baseV;
+    const v2 = baseV * 0.8;
+    const cs = Math.max(0, Math.min(MAX_S, s));
+    if (cs <= 100) {
+      const t1 = cs / v1;
+      return { phase: 1, curV: v1, v1, v2, t1, t2: 0, totalT: t1, finished: false };
+    }
+    const t1 = 100 / v1;
+    const dist2 = Math.min(120, cs - 100);
+    const t2 = dist2 / v2;
+    const extraT = cs > 220 ? (cs - 220) / v2 : 0;
+    return {
+      phase: 2,
+      curV: v2,
+      v1,
+      v2,
+      t1,
+      t2: t2 + extraT,
+      totalT: t1 + t2 + extraT,
+      finished: Math.abs(cs - 220) < 0.05
+    };
+  }
+
+  function computeDemo1AtTime(t, baseV) {
+    const v1 = baseV;
+    const v2 = baseV + 30;
+    const targetT1 = 100 / v1;
+    const targetT2 = 160 / v2;
+    const maxT = Math.max(targetT1, targetT2);
+    const ct = Math.max(0, Math.min(maxT, t));
+    const s1 = Math.min(100, v1 * ct);
+    const s2 = Math.min(160, v2 * ct);
+    const t1 = Math.min(ct, targetT1);
+    const t2 = Math.min(ct, targetT2);
+    const finished = ct >= maxT - 1e-6;
+    const simultaneous = Math.abs(targetT1 - targetT2) < 1e-5;
+    return { v1, v2, s1, s2, t1, t2, targetT1, targetT2, maxT, ct, finished, simultaneous };
+  }
+
+  // =========================================================================
+  // 4. DOM References
+  // =========================================================================
+  const stageWrap = document.getElementById('stageWrap');
+  const glCanvas = document.getElementById('glCanvas');
+  const overlayCanvas = document.getElementById('overlayCanvas');
+  const overlayCtx = overlayCanvas.getContext('2d');
+  const viewToolbar = document.getElementById('viewToolbar');
+  const rendererChip = document.getElementById('rendererChip');
+  const stageBanner = document.getElementById('stageBanner');
+  const stageBannerText = document.getElementById('stageBannerText');
+  const btnBannerAction = document.getElementById('btnBannerAction');
+  const hintInteract = document.getElementById('hintInteract');
+
+  const btnPlay = document.getElementById('btnPlay');
+  const btnReset = document.getElementById('btnReset');
+  const distSlider = document.getElementById('distSlider');
+  const distLabel = document.getElementById('distLabel');
+  const distValue = document.getElementById('distValue');
+  const speedSlider = document.getElementById('speedSlider');
+  const speedLabel = document.getElementById('speedLabel');
+  const speedValue = document.getElementById('speedValue');
+
+  const posBadge = document.getElementById('posBadge');
+  const valS = document.getElementById('valS');
+  const valV = document.getElementById('valV');
+  const valT = document.getElementById('valT');
+  const valOverlapW = document.getElementById('valOverlapW');
+  const valOverlapArea = document.getElementById('valOverlapArea');
+  const valOverlapFormula = document.getElementById('valOverlapFormula');
+  const cardOverlapW = document.getElementById('cardOverlapW');
+  const cardOverlapArea = document.getElementById('cardOverlapArea');
+  const modeLiveBox = document.getElementById('modeLiveBox');
+
+  const panelMath = document.getElementById('panelMath');
+  const btnToggleMath = document.getElementById('btnToggleMath');
+  const mathTogglePill = document.getElementById('mathTogglePill');
+  const mathBody = document.getElementById('mathBody');
+
+  const modeTabs = Array.from(document.querySelectorAll('.mode-btn'));
+  const presetButtons = Array.from(document.querySelectorAll('.preset-btn'));
+  const btnMode3D = document.getElementById('btnMode3D');
+  const btnMode2D = document.getElementById('btnMode2D');
+  const view3DBtn = document.getElementById('view3D');
+  const viewTopBtn = document.getElementById('viewTop');
+  const viewSideBtn = document.getElementById('viewSide');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+
+  // =========================================================================
+  // 5. Matrix Math & Projection Utilities
+  // =========================================================================
+  function mat4Identity() {
+    return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  }
+
+  function mat4Multiply(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function mat4Perspective(fovyRad, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovyRad / 2);
+    const nf = 1 / (near - far);
+    const out = new Float32Array(16);
+    out[0] = f / aspect;
+    out[5] = f;
+    out[10] = (far + near) * nf;
+    out[11] = -1;
+    out[14] = (2 * far * near) * nf;
+    return out;
+  }
+
+  function mat4LookAt(eye, target, up) {
+    let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    let zLen = Math.hypot(zx, zy, zz) || 1;
+    zx /= zLen; zy /= zLen; zz /= zLen;
+
+    let xx = up[1] * zz - up[2] * zy;
+    let xy = up[2] * zx - up[0] * zz;
+    let xz = up[0] * zy - up[1] * zx;
+    let xLen = Math.hypot(xx, xy, xz);
+    if (xLen < 1e-6) {
+      xx = 1; xy = 0; xz = 0;
+    } else {
+      xx /= xLen; xy /= xLen; xz /= xLen;
+    }
+
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+
+    const out = new Float32Array(16);
+    out[0] = xx; out[4] = xy; out[8]  = xz; out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    out[1] = yx; out[5] = yy; out[9]  = yz; out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    out[2] = zx; out[6] = zy; out[10] = zz; out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    out[3] = 0;  out[7] = 0;  out[11] = 0;  out[15] = 1;
+    return out;
+  }
+
+  function projectPoint(wx, wy, wz, mvp, width, height) {
+    const cx = mvp[0]*wx + mvp[4]*wy + mvp[8]*wz + mvp[12];
+    const cy = mvp[1]*wx + mvp[5]*wy + mvp[9]*wz + mvp[13];
+    const cz = mvp[2]*wx + mvp[6]*wy + mvp[10]*wz + mvp[14];
+    const cw = mvp[3]*wx + mvp[7]*wy + mvp[11]*wz + mvp[15];
+    if (Math.abs(cw) < 1e-6) return { x: -9999, y: -9999, z: 1, visible: false };
+    const ndcX = cx / cw;
+    const ndcY = cy / cw;
+    const ndcZ = cz / cw;
+    return {
+      x: (ndcX * 0.5 + 0.5) * width,
+      y: (0.5 - ndcY * 0.5) * height,
+      z: ndcZ,
+      w: cw,
+      visible: cw > 0
+    };
+  }
+
+  // =========================================================================
+  // 6. Procedural 3D Mesh Builder (Opaque & Translucent Streams)
+  // =========================================================================
+  class MeshStream {
+    constructor() {
+      this.pos = [];
+      this.norm = [];
+      this.col = [];
+    }
+    reset() {
+      this.pos.length = 0;
+      this.norm.length = 0;
+      this.col.length = 0;
+    }
+    pushTri(p0, p1, p2, n, rgba) {
+      this.pos.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p2[0], p2[1], p2[2]);
+      this.norm.push(n[0], n[1], n[2], n[0], n[1], n[2], n[0], n[1], n[2]);
+      this.col.push(
+        rgba[0], rgba[1], rgba[2], rgba[3],
+        rgba[0], rgba[1], rgba[2], rgba[3],
+        rgba[0], rgba[1], rgba[2], rgba[3]
+      );
+    }
+    pushQuad(p0, p1, p2, p3, n, rgba) {
+      this.pushTri(p0, p1, p2, n, rgba);
+      this.pushTri(p0, p2, p3, n, rgba);
+    }
+    pushQuadAutoNorm(p0, p1, p2, p3, rgba) {
+      const ux = p1[0] - p0[0], uy = p1[1] - p0[1], uz = p1[2] - p0[2];
+      const vx = p2[0] - p0[0], vy = p2[1] - p0[1], vz = p2[2] - p0[2];
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const n = [nx / len, ny / len, nz / len];
+      this.pushQuad(p0, p1, p2, p3, n, rgba);
+    }
+    addBox(x0, y0, z0, x1, y1, z1, rgba, faceColors) {
+      const cTop = (faceColors && faceColors.top) || rgba;
+      const cBot = (faceColors && faceColors.bottom) || rgba;
+      const cFront = (faceColors && faceColors.front) || rgba;
+      const cBack = (faceColors && faceColors.back) || rgba;
+      const cLeft = (faceColors && faceColors.left) || rgba;
+      const cRight = (faceColors && faceColors.right) || rgba;
+
+      // Top (+Y)
+      this.pushQuad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], cTop);
+      // Bottom (-Y)
+      this.pushQuad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], cBot);
+      // Front (+Z)
+      this.pushQuad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], cFront);
+      // Back (-Z)
+      this.pushQuad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], cBack);
+      // Right (+X)
+      this.pushQuad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], cRight);
+      // Left (-X)
+      this.pushQuad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], cLeft);
+    }
+    addCylinderZ(cx, cy, z0, z1, r, segs, rotAngle, rgba, stripeRgba) {
+      const step = (Math.PI * 2) / segs;
+      for (let i = 0; i < segs; i++) {
+        const a0 = rotAngle + i * step;
+        const a1 = rotAngle + (i + 1) * step;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const cm = Math.cos((a0 + a1) * 0.5), sm = Math.sin((a0 + a1) * 0.5);
+        const col = (stripeRgba && i % 4 === 0) ? stripeRgba : rgba;
+
+        const p0 = [cx + r * c0, cy + r * s0, z1];
+        const p1 = [cx + r * c1, cy + r * s1, z1];
+        const p2 = [cx + r * c1, cy + r * s1, z0];
+        const p3 = [cx + r * c0, cy + r * s0, z0];
+        this.pushQuad(p0, p1, p2, p3, [cm, sm, 0], col);
+
+        // Front cap (+Z)
+        this.pushTri([cx, cy, z1], p0, p1, [0, 0, 1], col);
+        // Back cap (-Z)
+        this.pushTri([cx, cy, z0], p2, p3, [0, 0, -1], col);
+      }
+    }
+    addSphere(cx, cy, cz, r, latSegs, lonSegs, rgba) {
+      for (let lat = 0; lat < latSegs; lat++) {
+        const th0 = (lat / latSegs) * Math.PI;
+        const th1 = ((lat + 1) / latSegs) * Math.PI;
+        const y0 = Math.cos(th0), r0 = Math.sin(th0);
+        const y1 = Math.cos(th1), r1 = Math.sin(th1);
+        for (let lon = 0; lon < lonSegs; lon++) {
+          const ph0 = (lon / lonSegs) * Math.PI * 2;
+          const ph1 = ((lon + 1) / lonSegs) * Math.PI * 2;
+          const p00 = [cx + r * r0 * Math.cos(ph0), cy + r * y0, cz + r * r0 * Math.sin(ph0)];
+          const p01 = [cx + r * r0 * Math.cos(ph1), cy + r * y0, cz + r * r0 * Math.sin(ph1)];
+          const p11 = [cx + r * r1 * Math.cos(ph1), cy + r * y1, cz + r * r1 * Math.sin(ph1)];
+          const p10 = [cx + r * r1 * Math.cos(ph0), cy + r * y1, cz + r * r1 * Math.sin(ph0)];
+          const nm = [
+            ((p00[0]+p11[0])*0.5 - cx) / r,
+            ((p00[1]+p11[1])*0.5 - cy) / r,
+            ((p00[2]+p11[2])*0.5 - cz) / r
+          ];
+          if (lat > 0) this.pushTri(p00, p01, p11, nm, rgba);
+          if (lat < latSegs - 1) this.pushTri(p00, p11, p10, nm, rgba);
+        }
+      }
+    }
+  }
+
+  const opaqueMesh = new MeshStream();
+  const transMesh = new MeshStream();
+
+  // =========================================================================
+  // 7. WebGL 1.0 Renderer + Canvas2D 3D Automatic Fallback
+  // =========================================================================
+  let gl = null;
+  let glProg = null;
+  let glBufPos = null, glBufNorm = null, glBufCol = null;
+  let glLoc = {};
+  let fallbackCtx = null;
+
+  function initRenderer() {
+    if (!forceFallback2D3D) {
+      try {
+        gl = glCanvas.getContext('webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true }) ||
+             glCanvas.getContext('experimental-webgl', { antialias: true, alpha: true, preserveDrawingBuffer: true });
+      } catch (e) {
+        gl = null;
+      }
+    }
+
+    if (gl) {
+      const vsSrc = `
+        attribute vec3 aPos;
+        attribute vec3 aNorm;
+        attribute vec4 aCol;
+        uniform mat4 uMVP;
+        varying vec3 vNorm;
+        varying vec4 vCol;
+        varying vec3 vWorldPos;
+        void main() {
+          gl_Position = uMVP * vec4(aPos, 1.0);
+          vNorm = aNorm;
+          vCol = aCol;
+          vWorldPos = aPos;
+        }
+      `;
+      const fsSrc = `
+        precision mediump float;
+        varying vec3 vNorm;
+        varying vec4 vCol;
+        varying vec3 vWorldPos;
+        uniform vec3 uCamPos;
+        void main() {
+          vec3 N = normalize(vNorm);
+          if (!gl_FrontFacing) N = -N;
+          vec3 L1 = normalize(vec3(0.45, 0.85, 0.58));
+          vec3 L2 = normalize(vec3(-0.65, 0.40, -0.45));
+          float diff1 = max(dot(N, L1), 0.0);
+          float diff2 = max(dot(N, L2), 0.0);
+          float hemi = 0.5 + 0.5 * N.y;
+          vec3 V = normalize(uCamPos - vWorldPos);
+          vec3 H = normalize(L1 + V);
+          float spec = pow(max(dot(N, H), 0.0), 34.0) * 0.16;
+          vec3 ambient = mix(vec3(0.27, 0.31, 0.36), vec3(0.42, 0.46, 0.52), hemi);
+          vec3 light = ambient + vec3(0.66, 0.65, 0.62) * diff1 + vec3(0.16, 0.21, 0.28) * diff2;
+          vec3 rgb = vCol.rgb * light + vec3(spec);
+          gl_FragColor = vec4(min(rgb, vec3(1.0)), vCol.a);
+        }
+      `;
+
+      const compile = (type, src) => {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(sh));
+        }
+        return sh;
+      };
+
+      try {
+        const vs = compile(gl.VERTEX_SHADER, vsSrc);
+        const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        glProg = gl.createProgram();
+        gl.attachShader(glProg, vs);
+        gl.attachShader(glProg, fs);
+        gl.linkProgram(glProg);
+        if (!gl.getProgramParameter(glProg, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(glProg));
+        }
+        glLoc = {
+          aPos: gl.getAttribLocation(glProg, 'aPos'),
+          aNorm: gl.getAttribLocation(glProg, 'aNorm'),
+          aCol: gl.getAttribLocation(glProg, 'aCol'),
+          uMVP: gl.getUniformLocation(glProg, 'uMVP'),
+          uCamPos: gl.getUniformLocation(glProg, 'uCamPos')
+        };
+        glBufPos = gl.createBuffer();
+        glBufNorm = gl.createBuffer();
+        glBufCol = gl.createBuffer();
+        state.rendererType = 'webgl';
+        rendererChip.textContent = 'WebGL 3D';
+        return;
+      } catch (err) {
+        gl = null;
+      }
+    }
+
+    // Automatic Canvas2D 3D Fallback
+    fallbackCtx = glCanvas.getContext('2d');
+    state.rendererType = 'canvas2d-3d';
+    rendererChip.textContent = 'Canvas2D 3D 兼容渲染';
+  }
+
+  function uploadAndDrawGL(stream, isTransparent) {
+    const vertCount = stream.pos.length / 3;
+    if (vertCount === 0) return;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBufPos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stream.pos), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(glLoc.aPos);
+    gl.vertexAttribPointer(glLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBufNorm);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stream.norm), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(glLoc.aNorm);
+    gl.vertexAttribPointer(glLoc.aNorm, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, glBufCol);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(stream.col), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(glLoc.aCol);
+    gl.vertexAttribPointer(glLoc.aCol, 4, gl.FLOAT, false, 0, 0);
+
+    if (isTransparent) {
+      gl.enable(gl.BLEND);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+    } else {
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+    }
+    gl.drawArrays(gl.TRIANGLES, 0, vertCount);
+    gl.depthMask(true);
+  }
+
+  function renderFallback2D3D(mvp, width, height) {
+    if (!fallbackCtx) return;
+    const ctx = fallbackCtx;
+    ctx.clearRect(0, 0, width, height);
+
+    const drawStream = (stream) => {
+      const tris = [];
+      const pos = stream.pos, norm = stream.norm, col = stream.col;
+      const nTris = pos.length / 9;
+      for (let i = 0; i < nTris; i++) {
+        const bi = i * 9;
+        const ci = i * 12;
+        const p0 = projectPoint(pos[bi], pos[bi+1], pos[bi+2], mvp, width, height);
+        const p1 = projectPoint(pos[bi+3], pos[bi+4], pos[bi+5], mvp, width, height);
+        const p2 = projectPoint(pos[bi+6], pos[bi+7], pos[bi+8], mvp, width, height);
+        if (!p0.visible || !p1.visible || !p2.visible) continue;
+        // Backface cull opaque triangles in screen space (CCW front-facing in right-handed 3D -> negative screen cross when Y goes down)
+        const cross = (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+        if (col[ci+3] > 0.99 && cross > 0) continue;
+        const depth = (p0.z + p1.z + p2.z) / 3;
+        const nx = norm[bi], ny = norm[bi+1], nz = norm[bi+2];
+        const l1 = Math.max(0, nx * 0.42 + ny * 0.80 + nz * 0.42);
+        const shade = 0.44 + 0.56 * l1;
+        const r = Math.min(255, Math.round(col[ci] * 255 * shade));
+        const g = Math.min(255, Math.round(col[ci+1] * 255 * shade));
+        const b = Math.min(255, Math.round(col[ci+2] * 255 * shade));
+        const a = col[ci+3];
+        tris.push({ p0, p1, p2, depth, fill: `rgba(${r},${g},${b},${a.toFixed(3)})` });
+      }
+      tris.sort((a, b) => b.depth - a.depth);
+      for (let i = 0; i < tris.length; i++) {
+        const t = tris[i];
+        ctx.beginPath();
+        ctx.moveTo(t.p0.x, t.p0.y);
+        ctx.lineTo(t.p1.x, t.p1.y);
+        ctx.lineTo(t.p2.x, t.p2.y);
+        ctx.closePath();
+        ctx.fillStyle = t.fill;
+        ctx.fill();
+      }
+    };
+
+    drawStream(opaqueMesh);
+    drawStream(transMesh);
+  }
+
+  // =========================================================================
+  // 8. Build 3D Conveyor, Scanner, Package Box, Tracking Spheres
+  // =========================================================================
+  function buildTrackGeometry(zCenter, trackS, tapeColor, hideScannerHood, trackTag) {
+    const geom = computeGeometry(trackS);
+    const zMin = zCenter - BELT_HALF_Z;
+    const zMax = zCenter + BELT_HALF_Z;
+
+    // 1) Subtle floor shadow pad beneath conveyor
+    transMesh.pushQuad(
+      [BELT_MIN_X - 8, -46.8, zMax + 10],
+      [BELT_MAX_X + 8, -46.8, zMax + 10],
+      [BELT_MAX_X + 8, -46.8, zMin - 10],
+      [BELT_MIN_X - 8, -46.8, zMin - 10],
+      [0, 1, 0],
+      [0.09, 0.18, 0.29, 0.11]
+    );
+
+    // 2) Support legs (4 industrial stands)
+    const legXs = [-82, 20, 124, 224];
+    const legCol = [0.16, 0.34, 0.51, 1.0];
+    const footCol = [0.22, 0.28, 0.34, 1.0];
+    for (const lx of legXs) {
+      // Back & front vertical posts
+      opaqueMesh.addBox(lx - 4.5, -46, zMin - 3, lx + 4.5, -14, zMin + 4, legCol);
+      opaqueMesh.addBox(lx - 4.5, -46, zMax - 4, lx + 4.5, -14, zMax + 3, legCol);
+      // Cross brace
+      opaqueMesh.addBox(lx - 3, -36, zMin + 3, lx + 3, -31, zMax - 3, [0.24, 0.43, 0.60, 1.0]);
+      // Foot pads
+      opaqueMesh.addBox(lx - 6.5, -48, zMin - 5, lx + 6.5, -45.5, zMin + 6, footCol);
+      opaqueMesh.addBox(lx - 6.5, -48, zMax - 6, lx + 6.5, -45.5, zMax + 5, footCol);
+    }
+
+    // 3) Side rails & belt subdivided along x so Canvas2D 3D painter's algorithm sorts cleanly alongside WebGL
+    const railMain = [0.122, 0.306, 0.475, 1.0];
+    const railTop = [0.185, 0.420, 0.625, 1.0];
+    const railFace = { top: railTop, front: railMain, back: railMain, left: railMain, right: railMain, bottom: [0.09, 0.23, 0.36, 1] };
+    const beltSurface = [0.235, 0.325, 0.420, 1.0];
+    const beltUnder = [0.16, 0.23, 0.30, 1.0];
+    const beltFace = { top: beltSurface, bottom: beltUnder, front: beltUnder, back: beltUnder, left: beltUnder, right: beltUnder };
+    const segs = 6;
+    const xSpan = (BELT_MAX_X - BELT_MIN_X) / segs;
+    for (let i = 0; i < segs; i++) {
+      const sx0 = BELT_MIN_X + i * xSpan;
+      const sx1 = BELT_MIN_X + (i + 1) * xSpan;
+      const rx0 = i === 0 ? sx0 - 4 : sx0;
+      const rx1 = i === segs - 1 ? sx1 + 4 : sx1;
+      opaqueMesh.addBox(rx0, -15, zMin - 5.5, rx1, 1.2, zMin + 0.4, railMain, railFace);
+      opaqueMesh.addBox(rx0, -15, zMax - 0.4, rx1, 1.2, zMax + 5.5, railMain, railFace);
+      opaqueMesh.addBox(sx0, -11.8, zMax + 5.4, sx1, -2.0, zMax + 6.4, [0.95, 0.97, 0.99, 1.0]);
+      opaqueMesh.addBox(sx0, -13.5, zMin + 0.5, sx1, -0.1, zMax - 0.5, beltSurface, beltFace);
+    }
+
+    // Moving belt slats/stripes synchronized with trackS (moving LEFT as trackS increases!)
+    const stripePitch = 20;
+    const offset = ((trackS % stripePitch) + stripePitch) % stripePitch;
+    const stripeCol = [0.305, 0.405, 0.510, 1.0];
+    for (let sx = BELT_MIN_X + (stripePitch - offset); sx < BELT_MAX_X - 4; sx += stripePitch) {
+      if (sx < BELT_MIN_X + 2) continue;
+      opaqueMesh.addBox(sx, -0.1, zMin + 2.5, sx + 2.8, 0.16, zMax - 2.5, stripeCol);
+    }
+
+    // 5) Rotating rollers along conveyor length & ends (angle = +trackS / R -> rotates CCW as top moves left!)
+    const rollerR = 6.8;
+    const rollerAngle = trackS / rollerR;
+    const rollerSteel = [0.68, 0.74, 0.81, 1.0];
+    const rollerBand = [0.32, 0.42, 0.53, 1.0];
+    // End drive drums (larger & clearly visible)
+    opaqueMesh.addCylinderZ(BELT_MIN_X - 1.5, -7.2, zMin - 0.5, zMax + 0.5, rollerR, 14, rollerAngle, rollerSteel, rollerBand);
+    opaqueMesh.addCylinderZ(BELT_MAX_X + 1.5, -7.2, zMin - 0.5, zMax + 0.5, rollerR, 14, rollerAngle, rollerSteel, rollerBand);
+    // Intermediate underside rollers
+    for (let rx = BELT_MIN_X + 26; rx <= BELT_MAX_X - 24; rx += 32) {
+      opaqueMesh.addCylinderZ(rx, -14.2, zMin + 0.5, zMax - 0.5, 4.4, 10, rollerAngle, [0.58, 0.65, 0.72, 1.0], rollerBand);
+    }
+
+    // 6) Rear-mounted cantilever overhead infrared scanner gantry over x ∈ [0, 60]
+    const postCol = [0.122, 0.306, 0.475, 1.0];
+    const armCol = [0.18, 0.39, 0.58, 1.0];
+    const hoodCol = [0.14, 0.29, 0.44, 1.0];
+    const zBack = zMin - 6.5;
+
+    if (!hideScannerHood) {
+      // Two rear vertical columns (back side only -> front view & 3D view completely unobstructed!)
+      opaqueMesh.addBox(4, -15, zBack - 7, 13, 94, zBack + 1, postCol);
+      opaqueMesh.addBox(47, -15, zBack - 7, 56, 94, zBack + 1, postCol);
+      // Rear horizontal crossbar
+      opaqueMesh.addBox(4, 84, zBack - 7, 56, 94, zBack + 1, armCol);
+      // Cantilever arms extending forward over scanner zone
+      opaqueMesh.addBox(5, 86, zBack, 12, 94, zCenter + 28, armCol);
+      opaqueMesh.addBox(48, 86, zBack, 55, 94, zCenter + 28, armCol);
+      // Sleek scanner hood box directly above [0, 60] × [-30, +30]
+      opaqueMesh.addBox(-1, 80, zCenter - 31, 61, 88, zCenter + 31, hoodCol, {
+        top: [0.22, 0.44, 0.65, 1.0],
+        front: [0.15, 0.33, 0.50, 1.0],
+        back: [0.13, 0.29, 0.44, 1.0],
+        left: [0.12, 0.27, 0.41, 1.0],
+        right: [0.16, 0.35, 0.52, 1.0],
+        bottom: [0.09, 0.16, 0.24, 1.0]
+      });
+      // Glowing cyan optical lens plate under hood
+      opaqueMesh.addBox(3, 78.6, zCenter - 27, 57, 80.1, zCenter + 27, [0.35, 0.78, 0.98, 1.0]);
+      // Status indicator LED bar on front face of hood (green when scanning/overlapping, blue when idle, bright gold at 1200/3600)
+      let ledCol = [0.28, 0.69, 0.95, 1.0];
+      if (Math.abs(geom.overlapArea - 3600) < 10) ledCol = [0.29, 0.72, 0.24, 1.0];
+      else if (Math.abs(geom.overlapArea - 1200) < 15) ledCol = [0.98, 0.52, 0.10, 1.0];
+      else if (geom.overlapW > 0.1) ledCol = [0.34, 0.74, 0.32, 1.0];
+      opaqueMesh.addBox(12, 82.2, zCenter + 30.8, 48, 85.4, zCenter + 32.0, ledCol);
+    }
+
+    // 7) Scanner zone 甲 glowing base pad on belt surface (x ∈ [0, 60], z ∈ [zCenter-30, zCenter+30])
+    transMesh.pushQuad(
+      [JIA_LEFT, 0.32, zCenter + 30],
+      [JIA_RIGHT, 0.32, zCenter + 30],
+      [JIA_RIGHT, 0.32, zCenter - 30],
+      [JIA_LEFT, 0.32, zCenter - 30],
+      [0, 1, 0],
+      [0.20, 0.58, 0.92, 0.26]
+    );
+
+    // 8) Translucent Blue Infrared Light Curtain (4 tapered beam walls)
+    if (!hideScannerHood) {
+      const curtainA = geom.overlapW > 0.1 ? 0.17 : 0.13;
+      const beamCol = [0.22, 0.64, 0.96, curtainA];
+      const topY = 78.5, botY = 0.4;
+      const tx0 = 3, tx1 = 57, tz0 = zCenter - 27, tz1 = zCenter + 27;
+      const bx0 = 0, bx1 = 60, bz0 = zCenter - 30, bz1 = zCenter + 30;
+      // Front, Back, Left, Right beam walls
+      transMesh.pushQuadAutoNorm([bx0, botY, bz1], [bx1, botY, bz1], [tx1, topY, tz1], [tx0, topY, tz1], beamCol);
+      transMesh.pushQuadAutoNorm([bx1, botY, bz0], [bx0, botY, bz0], [tx0, topY, tz0], [tx1, topY, tz0], beamCol);
+      transMesh.pushQuadAutoNorm([bx0, botY, bz0], [bx0, botY, bz1], [tx0, topY, tz1], [tx0, topY, tz0], beamCol);
+      transMesh.pushQuadAutoNorm([bx1, botY, bz1], [bx1, botY, bz0], [tx1, topY, tz0], [tx1, topY, tz1], beamCol);
+
+      // Sweeping infrared laser scan plane inside curtain
+      const sweepZ = zCenter + Math.sin(state.animClock * 2.6) * 24;
+      transMesh.pushQuad(
+        [1, 0.6, sweepZ], [59, 0.6, sweepZ],
+        [56, 78, sweepZ], [4, 78, sweepZ],
+        [0, 0, 1],
+        [0.45, 0.85, 1.0, 0.12]
+      );
+    }
+
+    // 9) Express Package Box 乙 (strictly 60 × 60 cm base, x ∈ [yiLeft, yiRight], z ∈ [zCenter-30, zCenter+30])
+    const bx0 = geom.yiLeft;
+    const bx1 = geom.yiRight;
+    const bz0 = zCenter - 30;
+    const bz1 = zCenter + 30;
+    const isOverlapping = geom.overlapW > 0.2;
+    // Slight translucency while overlapping so the orange base overlap footprint shines right through!
+    const boxAlpha = isOverlapping ? 0.74 : 0.98;
+    const targetStream = isOverlapping ? transMesh : opaqueMesh;
+
+    const kraftTop   = [0.855, 0.655, 0.455, boxAlpha];
+    const kraftFront = [0.815, 0.590, 0.390, boxAlpha];
+    const kraftRight = [0.765, 0.535, 0.340, boxAlpha];
+    const kraftLeft  = [0.740, 0.510, 0.320, boxAlpha];
+    const kraftBack  = [0.715, 0.490, 0.305, boxAlpha];
+
+    targetStream.addBox(bx0, 0.45, bz0, bx1, BOX_HEIGHT, bz1, kraftFront, {
+      top: kraftTop,
+      bottom: [0.64, 0.43, 0.26, boxAlpha],
+      front: kraftFront,
+      back: kraftBack,
+      left: kraftLeft,
+      right: kraftRight
+    });
+
+    // Packing tape stripe (brick-red default, or deep navy for Track 1 in Demo 1)
+    const tapeCol = [tapeColor[0], tapeColor[1], tapeColor[2], Math.min(1, boxAlpha + 0.14)];
+    targetStream.addBox(bx0 - 0.15, BOX_HEIGHT - 0.1, zCenter - 5.5, bx1 + 0.15, BOX_HEIGHT + 0.45, zCenter + 5.5, tapeCol);
+    // Tape wrapping down left and right sides
+    targetStream.addBox(bx0 - 0.4, BOX_HEIGHT - 12, zCenter - 5.5, bx0 + 0.1, BOX_HEIGHT + 0.3, zCenter + 5.5, tapeCol);
+    targetStream.addBox(bx1 - 0.1, BOX_HEIGHT - 12, zCenter - 5.5, bx1 + 0.4, BOX_HEIGHT + 0.3, zCenter + 5.5, tapeCol);
+
+    // Crisp white shipping barcode sticker on front & top face
+    const stickerCol = [0.97, 0.98, 0.99, Math.min(1, boxAlpha + 0.16)];
+    targetStream.addBox(bx0 + 34, 17, bz1 - 0.1, bx0 + 54, 34, bz1 + 0.45, stickerCol);
+    targetStream.addBox(bx0 + 10, BOX_HEIGHT + 0.1, bz0 + 8, bx0 + 32, BOX_HEIGHT + 0.5, bz0 + 21, stickerCol);
+    // Barcode dark bars on front sticker
+    const barCol = [0.14, 0.20, 0.28, Math.min(1, boxAlpha + 0.16)];
+    for (let k = 0; k < 6; k++) {
+      const bw = k % 2 === 0 ? 1.4 : 0.8;
+      targetStream.addBox(bx0 + 37 + k * 2.6, 19.5, bz1 + 0.35, bx0 + 37 + k * 2.6 + bw, 27.5, bz1 + 0.65, barCol);
+    }
+
+    // Crisp brick-red base border frame on the box bottom (always opaque so exact 60×60 footprint is sharp)
+    const frameCol = [tapeColor[0], tapeColor[1], tapeColor[2], 1.0];
+    const fH = 1.6, fT = 1.6;
+    opaqueMesh.addBox(bx0, 0.3, bz1 - fT, bx1, fH, bz1 + 0.2, frameCol);
+    opaqueMesh.addBox(bx0, 0.3, bz0 - 0.2, bx1, fH, bz0 + fT, frameCol);
+    opaqueMesh.addBox(bx0 - 0.2, 0.3, bz0, bx0 + fT, fH, bz1, frameCol);
+    opaqueMesh.addBox(bx1 - fT, 0.3, bz0, bx1 + 0.2, fH, bz1, frameCol);
+
+    // 10) Overlapping Rectangle Highlight Slab on Belt Surface (luminous orange)
+    if (geom.overlapW > 0.15) {
+      const pulse = 0.48 + 0.10 * Math.sin(state.animClock * 4.5);
+      const isSpecialArea = Math.abs(geom.overlapArea - 1200) < 20 || Math.abs(geom.overlapArea - 3600) < 20;
+      const ovCol = isSpecialArea ? [0.96, 0.38, 0.04, 0.66] : [0.95, 0.45, 0.09, pulse];
+      transMesh.pushQuad(
+        [geom.overlapLeft, 0.95, zCenter + 30],
+        [geom.overlapRight, 0.95, zCenter + 30],
+        [geom.overlapRight, 0.95, zCenter - 30],
+        [geom.overlapLeft, 0.95, zCenter - 30],
+        [0, 1, 0],
+        ovCol
+      );
+    }
+
+    // 11) Corresponding Point Tracking Spheres:
+    // Gray initial benchmark sphere P₀ at (160, y, zCenter + 30)
+    opaqueMesh.addSphere(YI_INIT_LEFT, 3.8, zCenter + 30, 3.6, 10, 14, [0.46, 0.54, 0.63, 1.0]);
+    // Bright Red moving tracking sphere P at (160 - s, y, zCenter + 30)
+    opaqueMesh.addSphere(geom.yiLeft, 4.4, zCenter + 30, 4.4, 12, 16, [0.90, 0.17, 0.11, 1.0]);
+  }
+
+  function buildFull3DScene() {
+    opaqueMesh.reset();
+    transMesh.reset();
+
+    // Light floor plane subtle reference tiles (WebGL depth-buffered; omitted in painter fallback)
+    if (gl) {
+      const floorY = -48.2;
+      opaqueMesh.pushQuad(
+        [-230, floorY, 210], [360, floorY, 210],
+        [360, floorY, -210], [-230, floorY, -210],
+        [0, 1, 0],
+        [0.935, 0.953, 0.973, 1.0]
+      );
+    }
+
+    const hideHood = state.cam.pitch > 1.22; // Auto-hide opaque hood in Top-Down view for unobstructed geometry view
+
+    if (state.mode === 'demo1') {
+      const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+      // Track 1 (back track): 第1次 v cm/s, target 100 cm -> deep-navy tape
+      buildTrackGeometry(-56, d1.s1, [0.122, 0.306, 0.475], hideHood, 't1');
+      // Track 2 (front track): 第2次 (v+30) cm/s, target 160 cm -> brick-red tape
+      buildTrackGeometry(+56, d1.s2, [0.706, 0.267, 0.102], hideHood, 't2');
+    } else {
+      buildTrackGeometry(0, state.s, [0.706, 0.267, 0.102], hideHood, 'single');
+    }
+  }
+
+  // =========================================================================
+  // 9. 2D Overlay Annotations for 3D Mode (Dashed Squares, Ruler, Overlap Hatch, Red Dimension Arrow)
+  // =========================================================================
+  function drawPill(ctx, x, y, text, bg, fg, borderCol, fontSize = 12) {
+    ctx.save();
+    ctx.font = `800 ${fontSize}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const metrics = ctx.measureText(text);
+    const padX = 8, padY = 4;
+    const w = metrics.width + padX * 2;
+    const h = fontSize + padY * 2 + 1;
+    const rx = x - w / 2;
+    const ry = y - h / 2;
+
+    ctx.beginPath();
+    const r = 6;
+    ctx.moveTo(rx + r, ry);
+    ctx.lineTo(rx + w - r, ry);
+    ctx.quadraticCurveTo(rx + w, ry, rx + w, ry + r);
+    ctx.lineTo(rx + w, ry + h - r);
+    ctx.quadraticCurveTo(rx + w, ry + h, rx + w - r, ry + h);
+    ctx.lineTo(rx + r, ry + h);
+    ctx.quadraticCurveTo(rx, ry + h, rx, ry + h - r);
+    ctx.lineTo(rx, ry + r);
+    ctx.quadraticCurveTo(rx, ry, rx + r, ry);
+    ctx.closePath();
+
+    ctx.fillStyle = bg;
+    ctx.fill();
+    if (borderCol) {
+      ctx.strokeStyle = borderCol;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  function drawProjectedQuad(ctx, corners3D, mvp, W, H, stroke, lineWidth, dash, fill) {
+    const pts = corners3D.map(c => projectPoint(c[0], c[1], c[2], mvp, W, H));
+    if (pts.some(p => !p.visible)) return pts;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth || 2;
+      if (dash) ctx.setLineDash(dash);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return pts;
+  }
+
+  function drawHatchedProjectedQuad(ctx, corners3D, mvp, W, H, strokeCol, fillAlpha) {
+    const pts = corners3D.map(c => projectPoint(c[0], c[1], c[2], mvp, W, H));
+    if (pts.some(p => !p.visible)) return pts;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(234, 88, 12, ${fillAlpha})`;
+    ctx.fill();
+
+    // Diagonal hatch lines clipped to quad
+    ctx.clip();
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }
+    ctx.strokeStyle = 'rgba(255, 237, 213, 0.72)';
+    ctx.lineWidth = 2;
+    const span = (maxX - minX) + (maxY - minY);
+    for (let d = -span; d <= span; d += 10) {
+      ctx.beginPath();
+      ctx.moveTo(minX + d, minY);
+      ctx.lineTo(minX + d - (maxY - minY), maxY);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Crisp outer border
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.strokeStyle = strokeCol;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+    return pts;
+  }
+
+  function drawArrowHead(ctx, x, y, angle, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-size, -size * 0.48);
+    ctx.lineTo(-size * 0.75, 0);
+    ctx.lineTo(-size, size * 0.48);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTrackOverlay3D(ctx, mvp, W, H, zCenter, trackS, labelPrefix, isDual) {
+    const geom = computeGeometry(trackS);
+    const ySurf = 0.75;
+    const z0 = zCenter - 30;
+    const z1 = zCenter + 30;
+
+    // 1) Straight line l along front edge of belt (z = z1 + 1.5)
+    const pLineL = projectPoint(BELT_MIN_X - 8, ySurf, z1 + 1.5, mvp, W, H);
+    const pLineR = projectPoint(BELT_MAX_X + 8, ySurf, z1 + 1.5, mvp, W, H);
+    if (pLineL.visible && pLineR.visible) {
+      ctx.save();
+      ctx.strokeStyle = '#1F4E79';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(pLineR.x, pLineR.y);
+      ctx.lineTo(pLineL.x, pLineL.y);
+      ctx.stroke();
+      const angL = Math.atan2(pLineL.y - pLineR.y, pLineL.x - pLineR.x);
+      drawArrowHead(ctx, pLineL.x, pLineL.y, angL, 10, '#1F4E79');
+      ctx.font = 'italic 800 13px "PingFang SC", "Microsoft YaHei", serif';
+      ctx.fillStyle = '#1F4E79';
+      ctx.fillText(isDual ? (labelPrefix === '第1次' ? '直线 l₁' : '直线 l₂') : '直线 l', pLineL.x - 16, pLineL.y - 10);
+      ctx.restore();
+    }
+
+    // 2) Centimeter ruler ticks along front rail apron (y ∈ [-11.8, -2.0], z = zCenter + BELT_HALF_Z + 6.6)
+    const rulerZ = zCenter + BELT_HALF_Z + 6.6;
+    const isTopView = state.cam.pitch > 1.22;
+    ctx.save();
+    ctx.font = '700 10px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const keyMarks = new Set([-60, 0, 60, 160, 220]);
+    for (let x = -100; x <= 240; x += 20) {
+      const isMajor = keyMarks.has(x) || x % 40 === 0;
+      const tickTopY = isTopView ? 0.8 : -2.2;
+      const tickBotY = isTopView ? 0.8 : (isMajor ? -5.8 : -4.4);
+      const tickTopZ = isTopView ? z1 + 1.5 : rulerZ;
+      const tickBotZ = isTopView ? z1 + (isMajor ? 6.5 : 4.2) : rulerZ;
+      const pTop = projectPoint(x, tickTopY, tickTopZ, mvp, W, H);
+      const pBot = projectPoint(x, tickBotY, tickBotZ, mvp, W, H);
+      if (!pTop.visible || !pBot.visible) continue;
+      ctx.strokeStyle = keyMarks.has(x) ? '#1F4E79' : '#64748B';
+      ctx.lineWidth = keyMarks.has(x) ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.moveTo(pTop.x, pTop.y);
+      ctx.lineTo(pBot.x, pBot.y);
+      ctx.stroke();
+
+      if (keyMarks.has(x) || (!isDual && x % 40 === 0)) {
+        const pTxt = isTopView
+          ? projectPoint(x, 0.8, z1 + 11.5, mvp, W, H)
+          : projectPoint(x, -8.8, rulerZ + 0.6, mvp, W, H);
+        if (pTxt.visible) {
+          ctx.fillStyle = keyMarks.has(x) ? '#102A43' : '#486581';
+          ctx.fillText(`${x}`, pTxt.x, pTxt.y);
+        }
+      }
+    }
+    ctx.restore();
+
+    // 3) Dashed square "扫码区甲" (60 × 60 cm) on belt surface
+    drawProjectedQuad(ctx, [
+      [JIA_LEFT, ySurf, z0], [JIA_RIGHT, ySurf, z0],
+      [JIA_RIGHT, ySurf, z1], [JIA_LEFT, ySurf, z1]
+    ], mvp, W, H, '#1D6FD8', 2.4, [7, 4], null);
+
+    // Label "扫码区 甲"
+    const pJiaLbl = isTopView
+      ? projectPoint(30, 2, z0 - 22, mvp, W, H)
+      : projectPoint(30, 96, zCenter, mvp, W, H);
+    if (pJiaLbl.visible) {
+      const txt = isDual ? `${labelPrefix} · 扫码区甲` : '扫码区 甲 (60×60 cm)';
+      drawPill(ctx, pJiaLbl.x, pJiaLbl.y, txt, 'rgba(31,78,121,0.92)', '#FFFFFF', '#93C5FD', isDual ? 11 : 11.5);
+    }
+
+    // 4) Dashed reference square "乙(初)" on right side
+    drawProjectedQuad(ctx, [
+      [YI_INIT_LEFT, ySurf, z0], [YI_INIT_RIGHT, ySurf, z0],
+      [YI_INIT_RIGHT, ySurf, z1], [YI_INIT_LEFT, ySurf, z1]
+    ], mvp, W, H, '#9A4A2E', 2.0, [6, 4], 'rgba(180,68,26,0.06)');
+
+    if (trackS > 12 || !isDual) {
+      const pInitLbl = projectPoint(190, 2.5, zCenter, mvp, W, H);
+      if (pInitLbl.visible) {
+        drawPill(ctx, pInitLbl.x, pInitLbl.y, '乙(初)', 'rgba(255,255,255,0.90)', '#7C2D12', '#D97757', 11);
+      }
+    }
+
+    // 5) Initial 100 cm gap brace (shown cleanly when near start)
+    if (trackS < 35 && !isDual) {
+      const pGapL = projectPoint(60, ySurf, z0 - 8, mvp, W, H);
+      const pGapR = projectPoint(160, ySurf, z0 - 8, mvp, W, H);
+      if (pGapL.visible && pGapR.visible) {
+        ctx.save();
+        ctx.strokeStyle = '#375623';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pGapL.x, pGapL.y);
+        ctx.lineTo(pGapR.x, pGapR.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const ang1 = Math.atan2(pGapR.y - pGapL.y, pGapR.x - pGapL.x);
+        drawArrowHead(ctx, pGapR.x, pGapR.y, ang1, 7, '#375623');
+        drawArrowHead(ctx, pGapL.x, pGapL.y, ang1 + Math.PI, 7, '#375623');
+        drawPill(ctx, (pGapL.x + pGapR.x) / 2, (pGapL.y + pGapR.y) / 2 - 13, '初始间距 100 cm', 'rgba(238,245,234,0.96)', '#375623', '#375623', 11);
+        ctx.restore();
+      }
+    }
+
+    // 6) Overlapping Rectangle Hatched Highlight + Dynamic Width & Area Callout
+    if (geom.overlapW > 0.25) {
+      drawHatchedProjectedQuad(ctx, [
+        [geom.overlapLeft, 1.2, z0], [geom.overlapRight, 1.2, z0],
+        [geom.overlapRight, 1.2, z1], [geom.overlapLeft, 1.2, z1]
+      ], mvp, W, H, '#D9480F', 0.34);
+
+      // Overlap width dimension arrow along top/back edge of overlap
+      const ovBraceZ = isTopView ? z0 - 40 : z0 - 9;
+      const pOvL = projectPoint(geom.overlapLeft, 2.0, ovBraceZ, mvp, W, H);
+      const pOvR = projectPoint(geom.overlapRight, 2.0, ovBraceZ, mvp, W, H);
+      if (pOvL.visible && pOvR.visible) {
+        ctx.save();
+        ctx.strokeStyle = '#C2410C';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(pOvL.x, pOvL.y);
+        ctx.lineTo(pOvR.x, pOvR.y);
+        ctx.stroke();
+        const a = Math.atan2(pOvR.y - pOvL.y, pOvR.x - pOvL.x);
+        if (Math.hypot(pOvR.x - pOvL.x, pOvR.y - pOvL.y) > 18) {
+          drawArrowHead(ctx, pOvR.x, pOvR.y, a, 7, '#C2410C');
+          drawArrowHead(ctx, pOvL.x, pOvL.y, a + Math.PI, 7, '#C2410C');
+        }
+        const ovMidX = (pOvL.x + pOvR.x) / 2;
+        const ovMidY = (pOvL.y + pOvR.y) / 2 - 14;
+        const wStr = Number.isInteger(Math.round(geom.overlapW * 10) / 10) ? Math.round(geom.overlapW) : geom.overlapW.toFixed(1);
+        const areaStr = Math.round(geom.overlapArea);
+        drawPill(ctx, ovMidX, ovMidY, `重叠宽 ${wStr} cm · 面积 ${areaStr} cm²`, 'rgba(255,244,236,0.97)', '#C2410C', '#EA580C', isDual ? 10.5 : 11.5);
+        ctx.restore();
+      }
+    }
+
+    // 7) Package box 乙 label (drawn after overlap hatch so pill stays crisp on top)
+    const pBoxLbl = isTopView
+      ? projectPoint((geom.yiLeft + geom.yiRight) / 2, BOX_HEIGHT + 2, zCenter + 14, mvp, W, H)
+      : projectPoint((geom.yiLeft + geom.yiRight) / 2, BOX_HEIGHT + 16, zCenter, mvp, W, H);
+    if (pBoxLbl.visible) {
+      const bTxt = isDual ? `${labelPrefix} · 快递箱乙` : '快递箱 乙 (底面60×60)';
+      const bg = (isDual && labelPrefix === '第1次') ? 'rgba(31,78,121,0.92)' : 'rgba(180,68,26,0.92)';
+      drawPill(ctx, pBoxLbl.x, pBoxLbl.y, bTxt, bg, '#FFFFFF', null, isDual ? 10.5 : 11);
+    }
+
+    // 8) Red Corresponding-Point Tracking Bidirectional Ruler (P₀ ↔ P)
+    const dimZ = isTopView ? z1 + 28 : z1 + 23;
+    const pStartBall = projectPoint(YI_INIT_LEFT, 4.0, z1, mvp, W, H);
+    const pCurBall   = projectPoint(geom.yiLeft, 4.4, z1, mvp, W, H);
+    const pDimR      = projectPoint(YI_INIT_LEFT, 1.5, dimZ, mvp, W, H);
+    const pDimL      = projectPoint(geom.yiLeft, 1.5, dimZ, mvp, W, H);
+
+    if (pStartBall.visible && pCurBall.visible && pDimR.visible && pDimL.visible) {
+      ctx.save();
+      // Extension lines from spheres to dimension bar
+      ctx.strokeStyle = 'rgba(224, 49, 32, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(pStartBall.x, pStartBall.y);
+      ctx.lineTo(pDimR.x, pDimR.y);
+      ctx.moveTo(pCurBall.x, pCurBall.y);
+      ctx.lineTo(pDimL.x, pDimL.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Bold red bidirectional measurement arrow
+      const segLen = Math.hypot(pDimR.x - pDimL.x, pDimR.y - pDimL.y);
+      if (segLen > 4) {
+        ctx.strokeStyle = '#D92D20';
+        ctx.lineWidth = 3.0;
+        ctx.beginPath();
+        ctx.moveTo(pDimR.x, pDimR.y);
+        ctx.lineTo(pDimL.x, pDimL.y);
+        ctx.stroke();
+        const ang = Math.atan2(pDimL.y - pDimR.y, pDimL.x - pDimR.x);
+        drawArrowHead(ctx, pDimL.x, pDimL.y, ang, 10, '#D92D20');
+        drawArrowHead(ctx, pDimR.x, pDimR.y, ang + Math.PI, 10, '#D92D20');
+      }
+
+      // Dynamic s label pill
+      const midX = (pDimL.x + pDimR.x) / 2;
+      const midY = (pDimL.y + pDimR.y) / 2 + 15;
+      const sFmt = Math.abs(trackS - Math.round(trackS)) < 0.05 ? `${Math.round(trackS)}` : trackS.toFixed(1);
+      const sTag = isDual
+        ? (labelPrefix === '第1次' ? `s₁ = ${sFmt} cm` : `s₂ = ${sFmt} cm`)
+        : `平移距离 s = ${sFmt} cm`;
+      drawPill(ctx, midX, midY, sTag, 'rgba(254,242,242,0.97)', '#B91C1C', '#E03120', isDual ? 11.5 : 12.5);
+
+      // Small P₀ and P vertex tags near spheres
+      ctx.font = '800 11px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('P₀', pStartBall.x + 11, pStartBall.y - 9);
+      ctx.fillStyle = '#C92A2A';
+      ctx.fillText('P', pCurBall.x - 11, pCurBall.y - 10);
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 10. Pure 2D Planar Geometry Mode Renderer (Straight Line l + Two Squares)
+  // =========================================================================
+  function render2DPlanarScene(ctx, W, H) {
+    ctx.clearRect(0, 0, W, H);
+
+    // Light coordinate grid background
+    ctx.save();
+    ctx.fillStyle = '#FCFDFE';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.38)';
+    ctx.lineWidth = 1;
+    const gridStep = 28;
+    for (let x = 0; x < W; x += gridStep) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    }
+    for (let y = 0; y < H; y += gridStep) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Title tag inside 2D geometry view
+    drawPill(ctx, W / 2, 26, '平面几何抽象图：正方形乙沿直线 l 向左匀速平移', 'rgba(235,243,250,0.96)', '#1F4E79', '#93C5FD', 12.5);
+
+    const isDual = state.mode === 'demo1';
+    const xMinCm = -115;
+    const xMaxCm = 250;
+    const padL = 44, padR = 44;
+    const scale = Math.min((W - padL - padR) / (xMaxCm - xMinCm), isDual ? 1.80 : 2.55);
+    const xOrigin = (W - (xMaxCm - xMinCm) * scale) / 2 - xMinCm * scale;
+    const toX = (cm) => xOrigin + cm * scale;
+
+    const drawSingle2DTrack = (baseY, trackS, label, accentHex, accentFill) => {
+      const geom = computeGeometry(trackS);
+      const sqSize = SIDE * scale;
+
+      // 1) Horizontal line l
+      ctx.save();
+      ctx.strokeStyle = '#1F4E79';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(toX(xMaxCm + 6), baseY);
+      ctx.lineTo(toX(xMinCm - 6), baseY);
+      ctx.stroke();
+      drawArrowHead(ctx, toX(xMinCm - 6), baseY, Math.PI, 11, '#1F4E79');
+
+      ctx.font = 'italic 800 14px "PingFang SC", serif';
+      ctx.fillStyle = '#1F4E79';
+      ctx.textAlign = 'left';
+      ctx.fillText(label ? `直线 l (${label})` : '直线 l（← 向左平移）', toX(xMinCm - 2), baseY - 12);
+
+      // Ruler ticks along line l
+      ctx.font = '700 10.5px "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      const keyTicks = new Set([-60, 0, 60, 160, 220]);
+      for (let x = -100; x <= 240; x += 20) {
+        const px = toX(x);
+        const isKey = keyTicks.has(x);
+        ctx.strokeStyle = isKey ? '#1F4E79' : '#94A3B8';
+        ctx.lineWidth = isKey ? 1.8 : 1;
+        ctx.beginPath();
+        ctx.moveTo(px, baseY);
+        ctx.lineTo(px, baseY + (isKey ? 8 : 5));
+        ctx.stroke();
+        if (isKey || x % 40 === 0) {
+          ctx.fillStyle = isKey ? '#1F4E79' : '#64748B';
+          ctx.fillText(`${x}`, px, baseY + 19);
+        }
+      }
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('cm', toX(250), baseY + 19);
+      ctx.restore();
+
+      // 2) Square 甲 (fixed at [0, 60])
+      const jiaX = toX(JIA_LEFT);
+      ctx.save();
+      ctx.fillStyle = 'rgba(31, 78, 121, 0.14)';
+      ctx.strokeStyle = '#1F4E79';
+      ctx.lineWidth = 2.6;
+      ctx.fillRect(jiaX, baseY - sqSize, sqSize, sqSize);
+      ctx.strokeRect(jiaX, baseY - sqSize, sqSize, sqSize);
+
+      ctx.font = '800 14px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#1F4E79';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('甲', jiaX + 7, baseY - sqSize + 7);
+      ctx.font = '700 10px "PingFang SC", sans-serif';
+      ctx.fillText('60×60', jiaX + 7, baseY - sqSize + 24);
+
+      // Left side length annotation 60 cm
+      ctx.fillStyle = '#1F4E79';
+      ctx.font = '700 11px "PingFang SC", sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('60 cm', jiaX - 6, baseY - sqSize / 2);
+      ctx.restore();
+
+      // 3) Dashed Initial Square 乙(初) at [160, 220]
+      const initX = toX(YI_INIT_LEFT);
+      ctx.save();
+      ctx.fillStyle = 'rgba(180, 68, 26, 0.05)';
+      ctx.strokeStyle = '#9A4A2E';
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([6, 4]);
+      ctx.fillRect(initX, baseY - sqSize, sqSize, sqSize);
+      ctx.strokeRect(initX, baseY - sqSize, sqSize, sqSize);
+      ctx.setLineDash([]);
+      ctx.font = '700 12px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#9A4A2E';
+      ctx.textAlign = 'center';
+      ctx.fillText('乙(初)', initX + sqSize / 2, baseY - sqSize - 9);
+      ctx.restore();
+
+      // 4) Initial 100 cm gap brace between 甲 right (60) and 乙(初) left (160)
+      const braceY = baseY - sqSize - (isDual ? 22 : 28);
+      ctx.save();
+      ctx.strokeStyle = '#375623';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(toX(60), baseY - sqSize);
+      ctx.lineTo(toX(60), braceY);
+      ctx.moveTo(toX(160), baseY - sqSize);
+      ctx.lineTo(toX(160), braceY);
+      ctx.moveTo(toX(60), braceY);
+      ctx.lineTo(toX(160), braceY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawArrowHead(ctx, toX(60), braceY, Math.PI, 7, '#375623');
+      drawArrowHead(ctx, toX(160), braceY, 0, 7, '#375623');
+      drawPill(ctx, toX(110), braceY, '初始相距 100 cm', '#EEF5EA', '#375623', '#375623', 11);
+      ctx.restore();
+
+      // 5) Moving Square 乙 at [yiLeft, yiRight]
+      const yiX = toX(geom.yiLeft);
+      ctx.save();
+      ctx.fillStyle = accentFill;
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 2.8;
+      ctx.fillRect(yiX, baseY - sqSize, sqSize, sqSize);
+      ctx.strokeRect(yiX, baseY - sqSize, sqSize, sqSize);
+
+      ctx.font = '800 15px "PingFang SC", sans-serif';
+      ctx.fillStyle = accentHex;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('乙', yiX + sqSize - 7, baseY - sqSize + 7);
+      ctx.font = '700 10px "PingFang SC", sans-serif';
+      ctx.fillText('60×60', yiX + sqSize - 7, baseY - sqSize + 24);
+      ctx.restore();
+
+      // 6) Overlapping Rectangle Highlight with diagonal hatch
+      if (geom.overlapW > 0.25) {
+        const ox0 = toX(geom.overlapLeft);
+        const ox1 = toX(geom.overlapRight);
+        const ow = ox1 - ox0;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(ox0, baseY - sqSize, ow, sqSize);
+        ctx.fillStyle = 'rgba(234, 88, 12, 0.34)';
+        ctx.fill();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(255, 237, 213, 0.85)';
+        ctx.lineWidth = 2.2;
+        for (let d = -sqSize; d < ow + sqSize; d += 10) {
+          ctx.beginPath();
+          ctx.moveTo(ox0 + d, baseY - sqSize);
+          ctx.lineTo(ox0 + d - sqSize, baseY);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = '#C2410C';
+        ctx.lineWidth = 2.8;
+        ctx.strokeRect(ox0, baseY - sqSize, ow, sqSize);
+
+        // Clean orange width dimension bracket placed ABOVE the overlapping rectangle so it never covers 甲/乙 text!
+        const ovBarY = baseY - sqSize - (isDual ? 46 : 58);
+        ctx.strokeStyle = '#C2410C';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(ox0, baseY - sqSize); ctx.lineTo(ox0, ovBarY);
+        ctx.moveTo(ox1, baseY - sqSize); ctx.lineTo(ox1, ovBarY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(ox0, ovBarY); ctx.lineTo(ox1, ovBarY);
+        ctx.stroke();
+        if (ow > 16) {
+          drawArrowHead(ctx, ox0, ovBarY, Math.PI, 6.5, '#C2410C');
+          drawArrowHead(ctx, ox1, ovBarY, 0, 6.5, '#C2410C');
+        }
+        ctx.restore();
+
+        const wStr = Number.isInteger(Math.round(geom.overlapW * 10) / 10) ? Math.round(geom.overlapW) : geom.overlapW.toFixed(1);
+        const areaStr = Math.round(geom.overlapArea);
+        drawPill(ctx, (ox0 + ox1) / 2, ovBarY - 15, `重叠宽 ${wStr} cm · 面积 ${areaStr} cm²`, 'rgba(255,244,236,0.97)', '#C2410C', '#EA580C', 11.5);
+      }
+
+      // 7) Corresponding Point Tracking Spheres P₀ (gray) and P (red) + Red Bidirectional Ruler
+      const p0x = toX(YI_INIT_LEFT);
+      const px = toX(geom.yiLeft);
+      const dimY = baseY + 42;
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(224, 49, 32, 0.65)';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(p0x, baseY); ctx.lineTo(p0x, dimY + 5);
+      ctx.moveTo(px, baseY);  ctx.lineTo(px, dimY + 5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (Math.abs(p0x - px) > 4) {
+        ctx.strokeStyle = '#D92D20';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(p0x, dimY);
+        ctx.lineTo(px, dimY);
+        ctx.stroke();
+        drawArrowHead(ctx, px, dimY, Math.PI, 9, '#D92D20');
+        drawArrowHead(ctx, p0x, dimY, 0, 9, '#D92D20');
+      }
+
+      // Gray benchmark circle P₀
+      ctx.fillStyle = '#64748B';
+      ctx.beginPath(); ctx.arc(p0x, baseY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Bright Red tracking circle P
+      ctx.fillStyle = '#E03120';
+      ctx.beginPath(); ctx.arc(px, baseY, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+      ctx.font = '800 11.5px "PingFang SC", sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('P₀', p0x + 12, baseY - 10);
+      ctx.fillStyle = '#B91C1C';
+      ctx.fillText('P', px - 12, baseY - 10);
+
+      const sFmt = Math.abs(trackS - Math.round(trackS)) < 0.05 ? `${Math.round(trackS)}` : trackS.toFixed(1);
+      drawPill(ctx, (p0x + px) / 2, dimY, `平移距离 s = ${sFmt} cm`, '#FEF2F2', '#B91C1C', '#E03120', 12);
+      ctx.restore();
+    };
+
+    if (isDual) {
+      const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+      drawSingle2DTrack(H * 0.43, d1.s1, `第1次 · v=${d1.v1} cm/s · 目标100 cm`, '#1F4E79', 'rgba(31,78,121,0.18)');
+      drawSingle2DTrack(H * 0.86, d1.s2, `第2次 · v+30=${d1.v2} cm/s · 目标160 cm`, '#B4441A', 'rgba(180,68,26,0.18)');
+    } else {
+      drawSingle2DTrack(H * 0.68, state.s, '', '#B4441A', 'rgba(180,68,26,0.18)');
+    }
+  }
+
+  // =========================================================================
+  // 11. Master Render Loop (WebGL / Fallback + Overlay)
+  // =========================================================================
+  function resizeCanvases() {
+    const rect = stageWrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+
+    if (glCanvas.width !== Math.round(w * dpr) || glCanvas.height !== Math.round(h * dpr)) {
+      glCanvas.width = Math.round(w * dpr);
+      glCanvas.height = Math.round(h * dpr);
+      overlayCanvas.width = Math.round(w * dpr);
+      overlayCanvas.height = Math.round(h * dpr);
+    }
+    return { w, h, dpr };
+  }
+
+  function renderFrame() {
+    const { w, h, dpr } = resizeCanvases();
+
+    if (state.renderDim === '2d') {
+      if (gl) {
+        gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      } else if (fallbackCtx) {
+        fallbackCtx.clearRect(0, 0, glCanvas.width, glCanvas.height);
+      }
+      overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render2DPlanarScene(overlayCtx, w, h);
+      return;
+    }
+
+    // Smooth camera interpolation
+    state.cam.yaw += (state.cam.targetYaw - state.cam.yaw) * 0.16;
+    state.cam.pitch += (state.cam.targetPitch - state.cam.pitch) * 0.16;
+    state.cam.zoom += (state.cam.targetZoom - state.cam.zoom) * 0.16;
+
+    const isDual = state.mode === 'demo1';
+    const baseDist = isDual ? 575 : 460;
+    const dist = baseDist / state.cam.zoom;
+    const target = [WORLD_CENTER_X, isDual ? 8 : 16, 0];
+
+    const cp = Math.cos(state.cam.pitch);
+    const sp = Math.sin(state.cam.pitch);
+    const sy = Math.sin(state.cam.yaw);
+    const cy = Math.cos(state.cam.yaw);
+
+    const eye = [
+      target[0] + dist * cp * sy,
+      target[1] + dist * sp,
+      target[2] + dist * cp * cy
+    ];
+
+    const aspect = w / h;
+    const proj = mat4Perspective(36 * Math.PI / 180, aspect, 10, 2600);
+    const view = mat4LookAt(eye, target, [0, 1, 0]);
+    const mvp = mat4Multiply(proj, view);
+
+    buildFull3DScene();
+
+    if (gl) {
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+      gl.depthMask(true);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.useProgram(glProg);
+      gl.uniformMatrix4fv(glLoc.uMVP, false, mvp);
+      gl.uniform3f(glLoc.uCamPos, eye[0], eye[1], eye[2]);
+
+      uploadAndDrawGL(opaqueMesh, false);
+      uploadAndDrawGL(transMesh, true);
+    } else {
+      fallbackCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderFallback2D3D(mvp, w, h);
+    }
+
+    // Crisp 2D Annotations overlaid in exact 3D projection
+    overlayCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    overlayCtx.clearRect(0, 0, w, h);
+
+    if (isDual) {
+      const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+      drawTrackOverlay3D(overlayCtx, mvp, w, h, -56, d1.s1, '第1次', true);
+      drawTrackOverlay3D(overlayCtx, mvp, w, h, +56, d1.s2, '第2次', true);
+    } else {
+      drawTrackOverlay3D(overlayCtx, mvp, w, h, 0, state.s, '', false);
+    }
+  }
+
+  // =========================================================================
+  // 12. UI Synchronization & Core Quantitative Relations Renderer
+  // =========================================================================
+  function fracHTML(num, den) {
+    return `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+  }
+
+  function updateMathCard() {
+    let html = `
+      <div class="law-item">
+        <div class="law-label">14.1 图形平移性质与行程公式</div>
+        <div class="law-formula">s = v · t &nbsp;⇔&nbsp; t = ${fracHTML('s', 'v')} &nbsp;，&nbsp; S<sub>重</sub> = 60 · d</div>
+        <div class="law-sub">图形上各点平移距离相等（对应点 P₀ → P 间距即 s）；刚进入(100)到恰好离开(220)共平移 120 cm。</div>
+      </div>
+    `;
+
+    if (state.mode === 'free') {
+      html += `
+        <div class="law-item forest">
+          <div class="law-label">特殊位置平移距离一览</div>
+          <div class="law-formula">100(刚进入) · 120/200(面积1200) · 160(重合3600) · 220(离开)</div>
+          <div class="law-sub">从刚进入扫码区到恰好完全离开扫码区：s<sub>总</sub> = 60 + 60 = 120 cm。</div>
+        </div>
+      `;
+    } else if (state.mode === 'demo1') {
+      html += `
+        <div class="law-item accent">
+          <div class="law-label">示范1 · 复位对比（时间相等 → 分式方程）</div>
+          <div class="law-formula">${fracHTML('100', 'v')} = ${fracHTML('160', 'v + 30')} &nbsp;⇒&nbsp; v = 50 cm/s</div>
+          <div class="law-sub">检验：第1次 100 ÷ 50 = 2.00 s，第2次 160 ÷ 80 = 2.00 s，同时到达！</div>
+        </div>
+      `;
+    } else if (state.mode === 'demo2') {
+      html += `
+        <div class="law-item accent">
+          <div class="law-label">示范2 · 分段降速（总时间为 5 s → 分式方程）</div>
+          <div class="law-formula">${fracHTML('100', 'v')} + ${fracHTML('120', '0.8v')} = 5 &nbsp;⇒&nbsp; v = 50 cm/s</div>
+          <div class="law-sub">前100 cm 用 2.00 s，进入后降速为 0.8v = 40 cm/s 移 120 cm 用 3.00 s，共 5.00 s。</div>
+        </div>
+      `;
+    } else if (state.mode === 'demo4') {
+      html += `
+        <div class="law-item accent">
+          <div class="law-label">示范4 · 重叠面积 1200 cm² 的双位置分析</div>
+          <div class="law-formula">d = ${fracHTML('1200', '60')} = 20 cm &nbsp;⇒&nbsp; s₁ = 120 cm，s₂ = 200 cm</div>
+          <div class="law-sub">① 正在进入：100 + 20 = 120 cm；② 正在离开：220 − 20 = 200 cm（两处相距 80 cm）。</div>
+        </div>
+      `;
+    }
+    mathBody.innerHTML = html;
+  }
+
+  function showBanner(text, variant, actionText, actionCb) {
+    stageBannerText.textContent = text;
+    stageBanner.className = `stage-banner ${variant || ''}`;
+    if (actionText && actionCb) {
+      btnBannerAction.textContent = actionText;
+      btnBannerAction.classList.remove('hidden');
+      btnBannerAction.onclick = actionCb;
+    } else {
+      btnBannerAction.classList.add('hidden');
+      btnBannerAction.onclick = null;
+    }
+  }
+
+  function hideBanner() {
+    stageBanner.classList.add('hidden');
+  }
+
+  function updateUI() {
+    // Update play button text
+    btnPlay.textContent = state.playing ? '⏸ 暂停演示' : '▶ 播放演示';
+
+    // Update mode tabs
+    for (const tab of modeTabs) {
+      tab.classList.toggle('active', tab.dataset.mode === state.mode);
+    }
+
+    // Update 3D / 2D toggle
+    btnMode3D.classList.toggle('active', state.renderDim === '3d');
+    btnMode2D.classList.toggle('active', state.renderDim === '2d');
+    stageWrap.classList.toggle('mode-2d', state.renderDim === '2d');
+    viewToolbar.classList.toggle('is-2d', state.renderDim === '2d');
+    hintInteract.textContent = state.renderDim === '3d'
+      ? '· 左键拖拽360°旋转 · 滚轮缩放'
+      : '· 2D 平面几何抽象视图（点击右上角返回3D实景）';
+
+    // Update view preset buttons
+    view3DBtn.classList.toggle('active', state.viewPreset === '3d');
+    viewTopBtn.classList.toggle('active', state.viewPreset === 'top');
+    viewSideBtn.classList.toggle('active', state.viewPreset === 'side');
+
+    // Update speed slider
+    speedSlider.value = state.v;
+    speedValue.textContent = `${state.v} cm/s`;
+
+    // Mode-specific KPIs & Live Summary Box
+    if (state.mode === 'demo1') {
+      const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+      const g2 = computeGeometry(d1.s2);
+      const g1 = computeGeometry(d1.s1);
+
+      distLabel.textContent = '对比进度(轨2)';
+      distSlider.max = 160;
+      distSlider.value = d1.s2.toFixed(1);
+      distValue.textContent = `${d1.s2.toFixed(1)} cm`;
+      speedLabel.textContent = '第1次速度 v';
+
+      posBadge.textContent = d1.finished
+        ? (d1.simultaneous ? '同时到达！(2.00 s)' : '对比完成')
+        : '双轨同步对比中';
+      posBadge.className = `pos-badge ${d1.finished && d1.simultaneous ? 'full' : ''}`;
+
+      valS.innerHTML = `${d1.s1.toFixed(1)} / ${d1.s2.toFixed(1)}<small>cm</small>`;
+      valV.innerHTML = `${d1.v1} / ${d1.v2}<small>cm/s</small>`;
+      valT.innerHTML = `${d1.ct.toFixed(2)}<small>s</small>`;
+
+      valOverlapW.innerHTML = `${g2.overlapW.toFixed(1)}<small>cm</small>`;
+      valOverlapArea.innerHTML = `${Math.round(g2.overlapArea)}<small>cm²</small>`;
+      valOverlapFormula.textContent = `轨2：60 × ${g2.overlapW.toFixed(1)} = ${Math.round(g2.overlapArea)} cm²`;
+      cardOverlapW.className = `kpi-card ${g2.overlapW > 0.1 ? 'highlight-overlap' : ''}`;
+      cardOverlapArea.className = `kpi-card span-2 ${Math.abs(g2.overlapArea - 3600) < 15 ? 'highlight-forest' : (g2.overlapW > 0.1 ? 'highlight-overlap' : '')}`;
+
+      const syncNote = d1.simultaneous
+        ? `✓ v = 50 cm/s 时，两轨精准同时在 <b>2.00 s</b> 到达！`
+        : `当前 v = ${d1.v1}：轨1需 ${d1.targetT1.toFixed(2)} s，轨2需 ${d1.targetT2.toFixed(2)} s（不同时）`;
+
+      modeLiveBox.className = `mode-live-box ${d1.finished && d1.simultaneous ? 'forest-border' : ''}`;
+      modeLiveBox.innerHTML = `
+        <div class="live-box-head ${d1.finished && d1.simultaneous ? 'forest' : ''}">
+          <span>示范1 · 双轨复位对比</span>
+          <span>${d1.simultaneous ? 't₁ = t₂ = 2.00 s' : 't₁ ≠ t₂'}</span>
+        </div>
+        <div class="dual-rows">
+          <div class="dual-row">
+            <span><i class="dual-tag t1">第1次</i>v = ${d1.v1} cm/s → 刚进入(100)</span>
+            <strong>${d1.s1.toFixed(1)} cm · ${d1.t1.toFixed(2)} s</strong>
+          </div>
+          <div class="dual-row">
+            <span><i class="dual-tag t2">第2次</i>v+30 = ${d1.v2} cm/s → 重合(160)</span>
+            <strong>${d1.s2.toFixed(1)} cm · ${d1.t2.toFixed(2)} s</strong>
+          </div>
+        </div>
+        <div style="margin-top:4px;font-size:11px;color:var(--text-muted);">${syncNote}</div>
+      `;
+
+      if (d1.finished && d1.simultaneous) {
+        showBanner('✓ 双轨精准同时到达！第1次(100cm, 50cm/s) 与 第2次(160cm, 80cm/s) 均为 2.00 s', 'forest', '重播对比', () => {
+          resetCurrentMode(true);
+        });
+      } else {
+        hideBanner();
+      }
+    } else {
+      distLabel.textContent = '平移距离 s';
+      distSlider.max = MAX_S;
+      distSlider.value = state.s.toFixed(1);
+      distValue.textContent = `${state.s.toFixed(1)} cm`;
+      speedLabel.textContent = state.mode === 'demo2' ? '进入前速度 v' : '平移速度 v';
+
+      const g = computeGeometry(state.s);
+      posBadge.textContent = g.statusText;
+      posBadge.className = `pos-badge ${g.statusClass}`;
+
+      valS.innerHTML = `${g.s.toFixed(1)}<small>cm</small>`;
+
+      let curV = state.v;
+      let curT = state.s / state.v;
+
+      if (state.mode === 'demo2') {
+        const d2 = computeDemo2FromS(state.s, state.v);
+        curV = d2.curV;
+        curT = d2.totalT;
+        valV.innerHTML = d2.phase === 2
+          ? `${curV.toFixed(0)}<small>cm/s (0.8v)</small>`
+          : `${curV.toFixed(0)}<small>cm/s (v)</small>`;
+        valT.innerHTML = `${curT.toFixed(2)}<small>s</small>`;
+
+        const p1Done = state.s >= 99.95;
+        const p2Done = state.s >= 219.95;
+        modeLiveBox.className = `mode-live-box ${p2Done ? 'forest-border' : (d2.phase === 2 ? 'accent-border' : '')}`;
+        modeLiveBox.innerHTML = `
+          <div class="live-box-head ${p2Done ? 'forest' : (d2.phase === 2 ? 'accent' : '')}">
+            <span>示范2 · 分段降速实时计时</span>
+            <span>总计 ${curT.toFixed(2)} s</span>
+          </div>
+          <div class="phase-bars">
+            <div class="phase-chip ${p1Done ? 'done' : 'active'}">
+              <div><b>① 进入前</b> 0→100 cm</div>
+              <div>v = ${d2.v1} cm/s · <b>${d2.t1.toFixed(2)} s</b></div>
+            </div>
+            <div class="phase-chip ${p2Done ? 'done' : (d2.phase === 2 ? 'active-slow' : '')}">
+              <div><b>② 过扫码区</b> 100→220 cm</div>
+              <div>0.8v = ${d2.v2.toFixed(0)} cm/s · <b>${d2.t2.toFixed(2)} s</b></div>
+            </div>
+          </div>
+          <div style="margin-top:4px;font-size:11px;color:var(--text-muted);">
+            经过扫码区平移距离 = 220 − 100 = <b>120 cm</b>（总用时 = t₁ + t₂）
+          </div>
+        `;
+
+        if (p2Done) {
+          showBanner(`✓ 恰好完全离开扫码区！分段用时 ${d2.t1.toFixed(2)} s + ${d2.t2.toFixed(2)} s = ${curT.toFixed(2)} s`, 'forest', '重播分段', () => {
+            resetCurrentMode(true);
+          });
+        } else if (d2.phase === 2 && state.s > 100.1) {
+          showBanner(`已进入扫码区，自动降速为 0.8v = ${d2.v2.toFixed(0)} cm/s（前段已用 ${d2.t1.toFixed(2)} s）`, 'accent');
+        } else {
+          hideBanner();
+        }
+      } else if (state.mode === 'demo4') {
+        valV.innerHTML = `${curV}<small>cm/s</small>`;
+        valT.innerHTML = `${curT.toFixed(2)}<small>s</small>`;
+
+        const at120 = Math.abs(state.s - 120) <= 0.35;
+        const at200 = Math.abs(state.s - 200) <= 0.35;
+        modeLiveBox.className = 'mode-live-box accent-border';
+        modeLiveBox.innerHTML = `
+          <div class="live-box-head accent">
+            <span>示范4 · 重叠 1200 cm² 双位置</span>
+            <span>60 × 20 = 1200</span>
+          </div>
+          <div class="dual-target-btns">
+            <button type="button" class="target-jump ${at120 || state.demo4.passed120 ? 'reached' : ''}" id="jump120">
+              <strong>① 正在进入：s = 120 cm</strong>
+              <span>宽 20 cm × 60 cm = 1200 cm²</span>
+            </button>
+            <button type="button" class="target-jump ${at200 || state.demo4.passed200 ? 'reached' : ''}" id="jump200">
+              <strong>② 正在离开：s = 200 cm</strong>
+              <span>宽 20 cm × 60 cm = 1200 cm²</span>
+            </button>
+          </div>
+        `;
+        const j120 = document.getElementById('jump120');
+        const j200 = document.getElementById('jump200');
+        if (j120) j120.onclick = () => jumpToSpecialPosition(120);
+        if (j200) j200.onclick = () => jumpToSpecialPosition(200);
+
+        if (at120) {
+          showBanner('★ 第1处（正在进入）：s = 120 cm，重叠 20×60 = 1200 cm²', 'overlap', state.playing ? '立即继续' : '继续向200cm', () => {
+            state.demo4.holdTimer = 0;
+            state.demo4.holdTarget = null;
+            state.demo4.passed120 = true;
+            state.playing = true;
+            updateUI();
+          });
+        } else if (at200) {
+          showBanner('★ 第2处（正在离开）：s = 200 cm，重叠 20×60 = 1200 cm²（共两处！）', 'overlap', '重新演示', () => {
+            resetCurrentMode(true);
+          });
+        } else {
+          hideBanner();
+        }
+      } else {
+        // Free Explore mode
+        valV.innerHTML = `${curV}<small>cm/s</small>`;
+        valT.innerHTML = `${curT.toFixed(2)}<small>s</small>`;
+
+        modeLiveBox.className = 'mode-live-box';
+        modeLiveBox.innerHTML = `
+          <div class="live-box-head">
+            <span>自由探索 · 几何运动要点</span>
+            <span>过区总距 120 cm</span>
+          </div>
+          <div style="font-size:11.5px;color:var(--text-muted);line-height:1.45;">
+            • 边长均为 <b>60 cm</b>，初始相邻两边相距 <b>100 cm</b>。<br/>
+            • 刚进入(<b>100</b>) → 重合(<b>160</b>) → 恰好离开(<b>220</b>)，共平移 <b>120 cm</b>。
+          </div>
+        `;
+        hideBanner();
+      }
+
+      valOverlapW.innerHTML = `${g.overlapW.toFixed(1)}<small>cm</small>`;
+      valOverlapArea.innerHTML = `${Math.round(g.overlapArea)}<small>cm²</small>`;
+      valOverlapFormula.textContent = `60 × ${g.overlapW.toFixed(1)} = ${Math.round(g.overlapArea)} cm²`;
+      cardOverlapW.className = `kpi-card ${g.overlapW > 0.1 ? 'highlight-overlap' : ''}`;
+      cardOverlapArea.className = `kpi-card span-2 ${Math.abs(g.overlapArea - 3600) < 15 ? 'highlight-forest' : (g.overlapW > 0.1 ? 'highlight-overlap' : '')}`;
+    }
+
+    // Highlight matching special-position button
+    const activeS = state.mode === 'demo1' ? computeDemo1AtTime(state.demo1.t, state.v).s2 : state.s;
+    for (const btn of presetButtons) {
+      const targetS = parseFloat(btn.dataset.s);
+      btn.classList.toggle('active', Math.abs(activeS - targetS) <= 0.5);
+    }
+  }
+
+  // =========================================================================
+  // 13. Mode Switching, Playback, Reset & Special Position Jumping
+  // =========================================================================
+  function resetCurrentMode(autoPlay) {
+    state.s = 0;
+    state.t = 0;
+    state.demo1 = { t: 0, s1: 0, s2: 0, t1Done: null, t2Done: null, finished: false };
+    state.demo2 = { phase: 1, t1: 0, t2: 0, finished: false };
+    state.demo4 = { holdTimer: 0, holdTarget: null, passed120: false, passed200: false };
+    state.playing = !!autoPlay;
+    updateUI();
+  }
+
+  function switchMode(newMode) {
+    state.mode = newMode;
+    // Reset default speed to 50 cm/s when entering structured teaching demos so textbook numbers match immediately
+    if (newMode === 'demo1' || newMode === 'demo2' || newMode === 'demo4') {
+      state.v = 50;
+    }
+    resetCurrentMode(newMode !== 'free');
+    updateMathCard();
+    updateUI();
+  }
+
+  function jumpToSpecialPosition(targetS) {
+    state.playing = false;
+    state.demo4.holdTimer = 0;
+    state.demo4.holdTarget = null;
+    if (state.mode === 'demo1') {
+      // If user clicks a special position outside demo1's [0..160], switch smoothly to free explore so every single one of the 6 positions works accurately!
+      if (targetS > 160) {
+        state.mode = 'free';
+        updateMathCard();
+        state.s = targetS;
+        state.t = targetS / state.v;
+      } else {
+        const v2 = state.v + 30;
+        state.demo1.t = targetS / v2;
+        const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+        state.demo1.s1 = d1.s1;
+        state.demo1.s2 = d1.s2;
+        state.demo1.finished = d1.finished;
+      }
+    } else {
+      state.s = targetS;
+      state.t = state.mode === 'demo2' ? computeDemo2FromS(targetS, state.v).totalT : targetS / state.v;
+      if (state.mode === 'demo4') {
+        state.demo4.passed120 = targetS >= 120;
+        state.demo4.passed200 = targetS >= 200;
+      }
+    }
+    updateUI();
+  }
+
+  function setViewPreset(presetName) {
+    state.viewPreset = presetName;
+    const p = VIEW_PRESETS[presetName];
+    state.cam.targetYaw = p.yaw;
+    state.cam.targetPitch = p.pitch;
+    state.cam.targetZoom = p.zoom;
+    updateUI();
+  }
+
+  function setRenderDim(dim) {
+    state.renderDim = dim;
+    updateUI();
+  }
+
+  // =========================================================================
+  // 14. Animation Step (dt in seconds)
+  // =========================================================================
+  function stepSimulation(dt) {
+    state.animClock += dt;
+    if (!state.playing) return;
+
+    if (state.mode === 'free') {
+      state.s += state.v * dt;
+      if (state.s >= MAX_S) {
+        state.s = MAX_S;
+        state.playing = false;
+      }
+      state.t = state.s / state.v;
+      updateUI();
+      return;
+    }
+
+    if (state.mode === 'demo1') {
+      const prev = computeDemo1AtTime(state.demo1.t, state.v);
+      state.demo1.t = Math.min(prev.maxT, state.demo1.t + dt);
+      const cur = computeDemo1AtTime(state.demo1.t, state.v);
+      state.demo1.s1 = cur.s1;
+      state.demo1.s2 = cur.s2;
+      state.demo1.finished = cur.finished;
+      if (cur.finished) {
+        state.playing = false;
+      }
+      updateUI();
+      return;
+    }
+
+    if (state.mode === 'demo2') {
+      const v1 = state.v;
+      const v2 = state.v * 0.8;
+      let remDt = dt;
+      if (state.s < 100) {
+        const dtTo100 = (100 - state.s) / v1;
+        if (remDt <= dtTo100) {
+          state.s += v1 * remDt;
+          remDt = 0;
+        } else {
+          state.s = 100;
+          remDt -= dtTo100;
+        }
+      }
+      if (remDt > 0 && state.s < 220) {
+        state.s += v2 * remDt;
+        if (state.s >= 220) {
+          state.s = 220;
+          state.playing = false;
+        }
+      }
+      state.t = computeDemo2FromS(state.s, state.v).totalT;
+      updateUI();
+      return;
+    }
+
+    if (state.mode === 'demo4') {
+      // Auto-hold timer at s = 120 cm before continuing automatically to s = 200 cm
+      if (state.demo4.holdTimer > 0) {
+        state.demo4.holdTimer -= dt;
+        if (state.demo4.holdTimer <= 0) {
+          state.demo4.holdTimer = 0;
+          state.demo4.holdTarget = null;
+          state.demo4.passed120 = true;
+        }
+        updateUI();
+        return;
+      }
+
+      const prevS = state.s;
+      const nextS = prevS + state.v * dt;
+
+      if (!state.demo4.passed120 && prevS < 120 && nextS >= 120) {
+        state.s = 120;
+        state.t = 120 / state.v;
+        state.demo4.passed120 = true;
+        state.demo4.holdTarget = 120;
+        state.demo4.holdTimer = 2.0; // Auto-freeze 2.0 s at first 1200 cm² position, then auto-continue
+        updateUI();
+        return;
+      }
+      if (!state.demo4.passed200 && prevS < 200 && nextS >= 200) {
+        state.s = 200;
+        state.t = 200 / state.v;
+        state.demo4.passed200 = true;
+        state.demo4.holdTarget = 200;
+        state.playing = false; // Freeze at second 1200 cm² position for classroom discussion
+        updateUI();
+        return;
+      }
+
+      state.s = Math.min(MAX_S, nextS);
+      state.t = state.s / state.v;
+      if (state.s >= MAX_S) state.playing = false;
+      updateUI();
+    }
+  }
+
+  // =========================================================================
+  // 15. Event Bindings (Orbit Drag, Zoom, Buttons, Sliders)
+  // =========================================================================
+  let dragging = false;
+  let lastPointerX = 0, lastPointerY = 0;
+
+  stageWrap.addEventListener('pointerdown', (e) => {
+    if (state.renderDim !== '3d') return;
+    if (e.target.closest('.view-toolbar') || e.target.closest('.stage-banner')) return;
+    dragging = true;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+    stageWrap.setPointerCapture(e.pointerId);
+  });
+
+  stageWrap.addEventListener('pointermove', (e) => {
+    if (!dragging || state.renderDim !== '3d') return;
+    const dx = e.clientX - lastPointerX;
+    const dy = e.clientY - lastPointerY;
+    lastPointerX = e.clientX;
+    lastPointerY = e.clientY;
+
+    state.cam.targetYaw -= dx * 0.0075;
+    state.cam.targetPitch = Math.max(0.04, Math.min(1.545, state.cam.targetPitch + dy * 0.0065));
+    state.viewPreset = 'custom';
+    view3DBtn.classList.remove('active');
+    viewTopBtn.classList.remove('active');
+    viewSideBtn.classList.remove('active');
+  });
+
+  const endDrag = () => { dragging = false; };
+  stageWrap.addEventListener('pointerup', endDrag);
+  stageWrap.addEventListener('pointercancel', endDrag);
+
+  stageWrap.addEventListener('wheel', (e) => {
+    if (state.renderDim !== '3d') return;
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 0.92 : 1.08;
+    state.cam.targetZoom = Math.max(0.55, Math.min(1.85, state.cam.targetZoom * factor));
+  }, { passive: false });
+
+  view3DBtn.addEventListener('click', () => setViewPreset('3d'));
+  viewTopBtn.addEventListener('click', () => setViewPreset('top'));
+  viewSideBtn.addEventListener('click', () => setViewPreset('side'));
+  btnZoomIn.addEventListener('click', () => {
+    state.cam.targetZoom = Math.min(1.85, state.cam.targetZoom * 1.14);
+  });
+  btnZoomOut.addEventListener('click', () => {
+    state.cam.targetZoom = Math.max(0.55, state.cam.targetZoom * 0.88);
+  });
+
+  btnMode3D.addEventListener('click', () => setRenderDim('3d'));
+  btnMode2D.addEventListener('click', () => setRenderDim('2d'));
+
+  for (const tab of modeTabs) {
+    tab.addEventListener('click', () => switchMode(tab.dataset.mode));
+  }
+
+  for (const btn of presetButtons) {
+    btn.addEventListener('click', () => jumpToSpecialPosition(parseFloat(btn.dataset.s)));
+  }
+
+  btnPlay.addEventListener('click', () => {
+    if (!state.playing) {
+      // If already at end of current mode, cleanly restart
+      if (state.mode === 'free' && state.s >= MAX_S - 0.5) {
+        resetCurrentMode(true);
+        return;
+      }
+      if (state.mode === 'demo1' && state.demo1.finished) {
+        resetCurrentMode(true);
+        return;
+      }
+      if (state.mode === 'demo2' && state.s >= 219.9) {
+        resetCurrentMode(true);
+        return;
+      }
+      if (state.mode === 'demo4' && state.s >= 199.9) {
+        resetCurrentMode(true);
+        return;
+      }
+      state.demo4.holdTimer = 0;
+      state.playing = true;
+    } else {
+      state.playing = false;
+    }
+    updateUI();
+  });
+
+  btnReset.addEventListener('click', () => resetCurrentMode(false));
+
+  distSlider.addEventListener('input', () => {
+    state.playing = false;
+    state.demo4.holdTimer = 0;
+    const val = parseFloat(distSlider.value);
+    if (state.mode === 'demo1') {
+      const v2 = state.v + 30;
+      state.demo1.t = val / v2;
+      const cur = computeDemo1AtTime(state.demo1.t, state.v);
+      state.demo1.s1 = cur.s1;
+      state.demo1.s2 = cur.s2;
+      state.demo1.finished = cur.finished;
+    } else {
+      state.s = val;
+      state.t = state.mode === 'demo2' ? computeDemo2FromS(val, state.v).totalT : val / state.v;
+      if (state.mode === 'demo4') {
+        state.demo4.passed120 = val >= 120;
+        state.demo4.passed200 = val >= 200;
+      }
+    }
+    updateUI();
+  });
+
+  speedSlider.addEventListener('input', () => {
+    state.v = parseInt(speedSlider.value, 10);
+    if (state.mode === 'demo1') {
+      const cur = computeDemo1AtTime(state.demo1.t, state.v);
+      state.demo1.s1 = cur.s1;
+      state.demo1.s2 = cur.s2;
+      state.demo1.finished = cur.finished;
+    } else if (state.mode === 'demo2') {
+      state.t = computeDemo2FromS(state.s, state.v).totalT;
+    } else {
+      state.t = state.s / state.v;
+    }
+    updateUI();
+  });
+
+  btnToggleMath.addEventListener('click', () => {
+    state.mathOpen = !state.mathOpen;
+    panelMath.classList.toggle('collapsed', !state.mathOpen);
+    panelMath.classList.toggle('open', state.mathOpen);
+    btnToggleMath.setAttribute('aria-expanded', String(state.mathOpen));
+    mathTogglePill.textContent = state.mathOpen ? '收起' : '点击展开';
+  });
+
+  // Keyboard shortcuts for classroom presenter remote / keyboard
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      btnPlay.click();
+    } else if (e.key === 'r' || e.key === 'R') {
+      btnReset.click();
+    }
+  });
+
+  // =========================================================================
+  // 16. Debug / Automated Verification & Deterministic Preview Hook
+  // =========================================================================
+  window.__CONVEYOR_APP__ = {
+    getState() {
+      const g = computeGeometry(state.s);
+      const d1 = computeDemo1AtTime(state.demo1.t, state.v);
+      const d2 = computeDemo2FromS(state.s, state.v);
+      return {
+        mode: state.mode,
+        renderDim: state.renderDim,
+        viewPreset: state.viewPreset,
+        rendererType: state.rendererType,
+        playing: state.playing,
+        s: state.s,
+        v: state.v,
+        t: state.t,
+        overlapW: g.overlapW,
+        overlapArea: g.overlapArea,
+        statusText: g.statusText,
+        demo1: d1,
+        demo2: d2,
+        mathOpen: state.mathOpen
+      };
+    },
+    setFrameForPreview(opts) {
+      state.playing = false;
+      if (opts.mode && opts.mode !== state.mode) {
+        state.mode = opts.mode;
+        updateMathCard();
+      }
+      if (opts.renderDim) state.renderDim = opts.renderDim;
+      if (opts.v !== undefined) state.v = opts.v;
+      if (opts.s !== undefined) {
+        state.s = opts.s;
+        state.t = state.mode === 'demo2' ? computeDemo2FromS(state.s, state.v).totalT : state.s / state.v;
+      }
+      if (opts.demo1T !== undefined) {
+        state.demo1.t = opts.demo1T;
+        const d1 = computeDemo1AtTime(opts.demo1T, state.v);
+        state.demo1.s1 = d1.s1;
+        state.demo1.s2 = d1.s2;
+        state.demo1.finished = d1.finished;
+      }
+      if (opts.yaw !== undefined) { state.cam.yaw = opts.yaw; state.cam.targetYaw = opts.yaw; }
+      if (opts.pitch !== undefined) { state.cam.pitch = opts.pitch; state.cam.targetPitch = opts.pitch; }
+      if (opts.zoom !== undefined) { state.cam.zoom = opts.zoom; state.cam.targetZoom = opts.zoom; }
+      if (opts.animClock !== undefined) state.animClock = opts.animClock;
+      updateUI();
+      renderFrame();
+    },
+    step(dt) {
+      stepSimulation(dt);
+      renderFrame();
+    }
+  };
+
+  // =========================================================================
+  // 17. Bootstrap & Main Loop
+  // =========================================================================
+  initRenderer();
+  updateMathCard();
+  updateUI();
+  renderFrame();
+
+  let lastTs = performance.now();
+  function rafLoop(ts) {
+    const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+    lastTs = ts;
+    stepSimulation(dt);
+    renderFrame();
+    requestAnimationFrame(rafLoop);
+  }
+  requestAnimationFrame(rafLoop);
+})();
+</script>
+</body>
+</html>
